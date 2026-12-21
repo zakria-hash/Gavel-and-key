@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live auctions — Gavel &amp; Key</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="supabase-config.js" defer></script>
+<script src="lots.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<main>
+  <section class="page-head">
+    <div class="wrap">
+      <span class="eyebrow">Auction catalogue</span>
+      <h1>Find your next property</h1>
+      <p>Search every live lot. Filter by type, bedrooms and guide price, or sort by what ends soonest.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <form class="filters" id="filters">
+        <div class="field"><label for="f-q">Search</label><input id="f-q" type="search" placeholder="Town, area or lot name"></div>
+        <div class="field"><label for="f-type">Property type</label>
+          <select id="f-type"><option value="">Any type</option><option>House</option><option>Townhouse</option><option>Terraced house</option><option>Detached house</option><option>Apartment</option><option>Cottage</option></select>
+        </div>
+        <div class="field"><label for="f-beds">Bedrooms</label>
+          <select id="f-beds"><option value="">Any</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select>
+        </div>
+        <div class="field"><label for="f-max">Max guide price</label>
+          <select id="f-max"><option value="">Any price</option><option value="400000">Up to £400,000</option><option value="600000">Up to £600,000</option><option value="800000">Up to £800,000</option><option value="1000000">Up to £1,000,000</option></select>
+        </div>
+        <div class="field"><label for="f-sort">Sort by</label>
+          <select id="f-sort"><option value="ending">Ending soonest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select>
+        </div>
+      </form>
+      <p class="note" id="cat-count"></p>
+      <div class="grid" id="cards"></div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

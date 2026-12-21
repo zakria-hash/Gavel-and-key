@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gavel &amp; Key — Property Auction House</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="supabase-config.js" defer></script>
+<script src="lots.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <span class="eyebrow">Buy &amp; sell at auction, online</span>
+        <h1>The art of the <em>auction</em>,<br>brought online.</h1>
+        <p class="lead">Browse verified homes, review the legal pack, and bid from wherever you are. Clear guide prices. Clear fees. No surprises.</p>
+        <div class="hero-actions">
+          <a class="btn btn-gold" href="#auctions">View live auctions <span>→</span></a>
+          <a class="btn btn-ghost" href="sell.html">Sell your property</a>
+        </div>
+        <div class="stats">
+          <div class="stat"><b id="stat-lots">6</b><span>Live lots today</span></div>
+          <div class="stat"><b id="stat-total">£3.4m</b><span>Combined guide price</span></div>
+          <div class="stat"><b>3</b><span>Steps to bid</span></div>
+        </div>
+      </div>
+      <div class="hero-visual" id="featured"></div>
+    </div>
+  </section>
+
+  <section class="auctions" id="auctions">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow">On the rostrum</span>
+          <h2>Live property auctions</h2>
+        </div>
+        <a class="link-gold" href="auctions.html">Browse all lots →</a>
+      </div>
+      <div class="grid" id="cards"></div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow">A simple process</span>
+          <h2>From first look to winning bid</h2>
+        </div>
+        <p>Every lot is listed with its legal documents, property details and auction end time. You always know where you stand. <a class="link-gold" href="how-it-works.html">Read the full guide →</a></p>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <span class="num">01</span>
+          <h4>Register to bid</h4>
+          <p>Create an account in a minute. Registration is free and lets you save lots and place bids.</p>
+        </div>
+        <div class="step">
+          <span class="num">02</span>
+          <h4>Review the lot</h4>
+          <p>Open photos, floor details, nearby amenities and the legal pack before you decide to bid.</p>
+        </div>
+        <div class="step">
+          <span class="num">03</span>
+          <h4>Place your bid</h4>
+          <p>Bids must meet the minimum step above the current bid. The highest bid when the timer runs out wins the lot.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="seller" id="sell">
+    <div class="wrap">
+      <div>
+        <span class="eyebrow">For sellers</span>
+        <h2>Sell with certainty.<br>We handle the audience.</h2>
+        <p>You provide the property details, photos and legal pack. We market the lot, manage buyer questions and run the auction. Our fees are charged only when the sale completes.</p>
+      </div>
+      <div class="seller-panel">
+        <h4>What will you receive?</h4>
+        <p>Enter your guide price in the fee calculator. It shows your seller costs and what reaches you. No sign-up needed.</p>
+        <a class="btn btn-ink btn-block" href="fees.html">Open fee calculator <span>→</span></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

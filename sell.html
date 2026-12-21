@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sell your property — Gavel &amp; Key</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="supabase-config.js" defer></script>
+<script src="lots.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<main>
+  <section class="page-head">
+    <div class="wrap">
+      <span class="eyebrow">For sellers</span>
+      <h1>Submit your property</h1>
+      <p>Tell us about the property and add photos. Staff check every listing before it goes live. Your seller fees show after all details are complete and the listing is saved.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <form class="panel form-panel" id="sell-form" novalidate>
+        <div class="row2">
+          <div class="field"><label for="name">Full name</label><input id="name" name="name" type="text"></div>
+          <div class="field"><label for="email">Email</label><input id="email" name="email" type="email"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel"></div>
+          <div class="field"><label for="price">Guide price (£)</label><input id="price" name="price" type="number" min="1" step="1000" inputmode="numeric"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="beds">Bedrooms</label><input id="beds" name="beds" type="number" min="0"></div>
+          <div class="field"><label for="baths">Bathrooms</label><input id="baths" name="baths" type="number" min="0"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="ptype">Property type</label>
+            <select id="ptype" name="ptype"><option>House</option><option>Townhouse</option><option>Terraced house</option><option>Detached house</option><option>Apartment</option><option>Cottage</option></select>
+          </div>
+          <div class="field"><label for="tenure">Tenure</label>
+            <select id="tenure" name="tenure"><option>Freehold</option><option>Leasehold</option></select>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="epc">EPC rating</label>
+            <select id="epc" name="epc"><option>A</option><option>B</option><option selected>C</option><option>D</option><option>E</option><option>F</option><option>G</option></select>
+          </div>
+          <div class="field"><label for="reserve">Reserve price (£, private)</label><input id="reserve" name="reserve" type="number" min="1" step="1000" inputmode="numeric"><span class="note">Lowest price you will accept. Buyers never see it. Leave empty to use the guide price.</span></div>
+        </div>
+        <div class="field"><label for="address">Property address</label><input id="address" name="address" type="text"></div>
+        <div class="field"><label for="description">Property description</label><textarea id="description" name="description"></textarea></div>
+        <div class="field">
+          <label for="photos">Photos</label>
+          <input id="photos" type="file" accept="image/*" multiple>
+          <span class="note" id="photo-note">No photos selected.</span>
+        </div>
+        <div class="field">
+          <label for="legal-docs">Legal pack (PDF, optional)</label>
+          <input id="legal-docs" type="file" accept="application/pdf" multiple>
+          <span class="note" id="legal-note">No legal pack files selected. Add PDFs for the title register, EPC and searches. Logged-in bidders can read them.</span>
+        </div>
+        <button class="btn btn-ink" type="submit">Submit property <span>→</span></button>
+        <p class="msg" id="sell-msg" role="alert"></p>
+      </form>
+
+      <div class="panel fee-panel" id="seller-fees" hidden>
+        <span class="eyebrow">Seller fees</span>
+        <h4 id="fee-title"></h4>
+        <ul class="rows">
+          <li><span>Seller commission (3%)</span><b id="fee-commission"></b></li>
+          <li><span>Admin fee</span><b id="fee-admin"></b></li>
+          <li class="total"><span>You receive</span><b id="fee-receive"></b></li>
+        </ul>
+        <p class="note">Fees are charged only when the sale completes. Log in before you submit so the listing is saved to your account.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

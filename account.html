@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your account — Gavel &amp; Key</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="supabase-config.js" defer></script>
+<script src="lots.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<main>
+  <section class="page-head">
+    <div class="wrap">
+      <span class="eyebrow">Your account</span>
+      <h1>Log in or register</h1>
+      <p>Register to save lots and place bids. Your account is real: log in again tomorrow and your session will be kept.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="form-grid">
+        <form class="panel" id="login-form" novalidate>
+          <h4>Log in</h4>
+          <div class="field"><label for="login-email">Email</label><input id="login-email" name="email" type="email"></div>
+          <div class="field"><label for="login-password">Password</label><input id="login-password" name="password" type="password"></div>
+          <button class="btn btn-ink btn-block" type="submit">Log in</button>
+          <p class="msg" id="login-msg" role="alert"></p>
+        </form>
+
+        <form class="panel" id="register-form" novalidate>
+          <h4 id="register">Register to bid</h4>
+          <div class="field"><label for="reg-name">Full name</label><input id="reg-name" name="name" type="text"></div>
+          <div class="field"><label for="reg-email">Email</label><input id="reg-email" name="email" type="email"></div>
+          <div class="row2">
+            <div class="field"><label for="reg-password">Password</label><input id="reg-password" name="password" type="password"></div>
+            <div class="field"><label for="reg-confirm">Repeat password</label><input id="reg-confirm" name="confirm" type="password"></div>
+          </div>
+          <label class="check"><input type="checkbox" name="terms"> I accept the sample terms of use</label>
+          <button class="btn btn-gold btn-block" type="submit">Register</button>
+          <p class="msg" id="register-msg" role="alert"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Everything below shows only when a user is logged in. -->
+  <section id="dashboard" hidden>
+    <div class="wrap">
+      <span class="eyebrow">Account dashboard</span>
+      <h2>Welcome back</h2>
+      <div class="dash-grid">
+        <div class="panel" id="verify-panel"></div>
+        <div class="panel">
+          <h4>Won lots</h4>
+          <div id="won-lots"></div>
+        </div>
+      </div>
+
+      <h2 class="dash-title">My bids</h2>
+      <div id="my-bids"></div>
+
+      <h2 class="dash-title">Watchlist</h2>
+      <div id="watchlist" class="dash"></div>
+
+      <h2 class="dash-title">My listings</h2>
+      <div id="my-listings" class="dash"></div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fee calculator — Gavel &amp; Key</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+<script src="supabase-config.js" defer></script>
+<script src="lots.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<main>
+  <section class="page-head">
+    <div class="wrap">
+      <span class="eyebrow">Fee calculator</span>
+      <h1>Know your numbers first</h1>
+      <p>Sellers see seller costs. Buyers see buyer costs. Pick your side and enter a price.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="panel fee-panel">
+        <div class="fee-switch">
+          <button type="button" data-role="seller" class="active">I am selling</button>
+          <button type="button" data-role="buyer">I am buying</button>
+        </div>
+        <div class="field">
+          <label for="price">Price (£)</label>
+          <input id="price" type="number" min="1" step="1000" value="350000" inputmode="numeric">
+        </div>
+        <div id="fee-result"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>
