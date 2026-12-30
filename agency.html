@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Agency portal for estate agents working with Gavel &amp; Key: register your agency, log in and submit client properties for auction.">
+<title>Agency portal · Gavel &amp; Key</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<main id="main">
+  <section class="page-head">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span>Agency portal</span></nav>
+      <h1>Agency portal</h1>
+      <p>For estate agents and property agencies. Register your agency, submit properties for your clients and track each lot.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="callout warn" id="agency-note" hidden></div>
+      <div class="auth-grid">
+        <form class="panel" id="agency-login-form" novalidate>
+          <h3>Agency log in</h3>
+          <div class="field"><label for="agency-login-email">Work email</label><input id="agency-login-email" name="email" type="email" autocomplete="email"></div>
+          <div class="field"><label for="agency-login-password">Password</label><input id="agency-login-password" name="password" type="password" autocomplete="current-password"></div>
+          <button class="btn btn-ink btn-block" type="submit">Log in</button>
+          <p class="msg" id="agency-login-msg" role="alert"></p>
+        </form>
+
+        <form class="panel" id="agency-register-form" novalidate>
+          <h3 id="agency-register">Register your agency</h3>
+          <div class="field"><label for="agency-name">Agency name</label><input id="agency-name" name="agencyName" type="text" autocomplete="organization"></div>
+          <div class="field"><label for="agency-contact">Contact name</label><input id="agency-contact" name="name" type="text" autocomplete="name"></div>
+          <div class="field"><label for="agency-email">Work email</label><input id="agency-email" name="email" type="email" autocomplete="email"></div>
+          <div class="row2">
+            <div class="field">
+              <label for="agency-password">Password</label><input id="agency-password" name="password" type="password" autocomplete="new-password">
+              <ul class="pw-rules" id="agency-pw-rules" aria-live="polite">
+                <li data-rule="length">At least 8 characters</li>
+                <li data-rule="lower">One lowercase letter (a–z)</li>
+                <li data-rule="upper">One uppercase letter (A–Z)</li>
+                <li data-rule="number">One number (0–9)</li>
+                <li data-rule="special">One special character (for example ! @ # $ %)</li>
+              </ul>
+            </div>
+            <div class="field"><label for="agency-confirm">Repeat password</label><input id="agency-confirm" name="confirm" type="password" autocomplete="new-password"></div>
+          </div>
+          <label class="check"><input type="checkbox" name="terms"> I accept the sample agency terms of use</label>
+          <button class="btn btn-gold btn-block" type="submit">Register agency</button>
+          <p class="msg" id="agency-register-msg" role="alert"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="panel">
+        <h3>How the agency account works</h3>
+        <div class="rule-grid">
+          <div><h3>1. Register your agency</h3><p>Use the form above with your work email. Staff check new agency accounts before the first lot goes live.</p></div>
+          <div><h3>2. Submit a client property</h3><p>From your agency dashboard, open the listing form and add the guide price, private reserve and auction dates.</p></div>
+          <div><h3>3. Staff review</h3><p>The auction team checks each listing. When approved, the lot gets a lot number and joins the catalogue.</p></div>
+          <div><h3>4. Track the result</h3><p>Your dashboard shows status, highest bid and the final result for every client lot. Private reserves stay off buyer pages.</p></div>
+        </div>
+        <p class="note">Demo note: agency accounts can submit listings in this demo. Agency fees, contracts and client checks are agreed separately.</p>
+        <p class="mt-3"><a class="text-link" href="partners.html">Read the partner proposition →</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

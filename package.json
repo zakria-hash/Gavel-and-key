@@ -1,0 +1,44 @@
+{
+  "name": "gavel-and-key",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Gavel & Key \u2014 UK property auction demo (static site at repo root + API in apps/)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,site -c cyan,green \"npm run dev -w @auction/api\" \"node scripts/serve-site.mjs\"",
+    "serve:site": "node scripts/serve-site.mjs",
+    "dev:next": "concurrently -n api,web -c cyan,green \"npm run dev -w @auction/api\" \"npm run dev -w @auction/web\"",
+    "build": "npm run build -w @auction/contracts && npm run build -w @auction/api && npm run build -w @auction/web",
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck -w @auction/contracts && npm run typecheck -w @auction/api && npm run typecheck -w @auction/web",
+    "test": "npm run test -w @auction/api && npm run test -w @auction/web && node check.js",
+    "test:api": "npm run test -w @auction/api",
+    "test:web": "npm run test -w @auction/web",
+    "db:up": "node scripts/pg.mjs up",
+    "db:migrate": "npm run db:migrate -w @auction/api",
+    "db:seed": "npm run db:seed -w @auction/api",
+    "db:reset": "npm run db:reset -w @auction/api",
+    "smoke": "npm run db:reset && node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@types/node": "^24.0.0",
+    "concurrently": "^10.1.0",
+    "dotenv": "^17.2.0",
+    "embedded-postgres": "19.0.0-beta.20",
+    "eslint": "^9.39.0",
+    "eslint-config-prettier": "^10.1.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.0.0",
+    "globals": "^16.5.0",
+    "prettier": "^3.6.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.46.0"
+  }
+}

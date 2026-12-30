@@ -3,30 +3,52 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Past results — Gavel &amp; Key</title>
+<meta name="description" content="Past Gavel &amp; Key auction results: sold prices, unsold lots and sale statistics from demo auctions.">
+<title>Past results · Gavel &amp; Key</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="supabase-config.js" defer></script>
-<script src="lots.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
 
-<main>
+<main id="main">
   <section class="page-head">
     <div class="wrap">
-      <span class="eyebrow">Past results</span>
-      <h1>Sold and unsold lots</h1>
-      <p>Every closed auction is listed here with its final price, or marked unsold when the reserve was not met.</p>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span>Results</span></nav>
+      <h1>Past results</h1>
+      <p>Every closed auction is listed here with its final price, or marked unsold when the reserve was not met. These are demo results from sample lots.</p>
     </div>
   </section>
 
-  <section>
+  <section class="res-summary"><div class="wrap"><div class="res-stats" id="res-stats"></div></div></section>
+
+  <section class="results-section">
     <div class="wrap">
+      <div class="res-tools" id="res-tools" hidden>
+        <div class="res-filters">
+          <div class="mini-field"><label for="rf-type">Property type</label>
+            <select id="rf-type"><option value="">All types</option><option value="HOUSE">House</option><option value="FLAT">Flat</option><option value="BUNGALOW">Bungalow</option><option value="LAND">Land</option><option value="COMMERCIAL">Commercial</option><option value="OTHER">Other</option></select>
+          </div>
+          <div class="mini-field"><label for="rf-result">Outcome</label>
+            <select id="rf-result"><option value="">All outcomes</option><option value="sold">Sold</option><option value="unsold">Unsold</option></select>
+          </div>
+          <div class="mini-field"><label for="rf-year">Year closed</label>
+            <select id="rf-year"><option value="">All years</option></select>
+          </div>
+          <div class="mini-field"><label for="rf-sort">Sort</label>
+            <select id="rf-sort"><option value="newest">Newest first</option><option value="price_high">Sold price: high to low</option><option value="price_low">Sold price: low to high</option><option value="guide">Guide price: high to low</option></select>
+          </div>
+        </div>
+        <div class="fee-switch view-toggle" id="res-view" role="group" aria-label="Results view">
+          <button type="button" data-view="cards" class="active">Cards</button>
+          <button type="button" data-view="table">Table</button>
+        </div>
+      </div>
+      <p class="note" id="res-count" role="status"></p>
       <div class="grid" id="results"></div>
+      <div id="results-table" hidden></div>
     </div>
   </section>
 </main>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="UK property market data for auction buyers: mortgage rates, average rents, leasehold service charges, ground rent and auction fees. Sample planning figures.">
+<title>Market data · Gavel &amp; Key</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<main id="main">
+  <section class="page-head">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span>Market data</span></nav>
+      <h1>Know the market before you bid</h1>
+      <p>Mortgage rates, average rents and leasehold running costs. These are planning estimates based on published UK averages, not live quotes or advice.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap content-grid">
+      <div class="panel">
+        <h2>Mortgage calculator</h2>
+        <p>Estimate the monthly repayment for a property in England or Northern Ireland. Adjust the deposit, rate and term to match a lender quote.</p>
+        <form class="calc" id="mortgage-form" novalidate>
+          <div class="calc-grid">
+            <div class="field"><label for="mc-price">Property price (£)</label><input id="mc-price" type="number" min="10000" step="5000" inputmode="numeric" value="365000"></div>
+            <div class="field"><label for="mc-deposit">Deposit (%)</label><input id="mc-deposit" type="number" min="0" max="95" step="1" inputmode="numeric" value="25"></div>
+            <div class="field"><label for="mc-rate">Interest rate (% a year)</label><input id="mc-rate" type="number" min="0.1" max="25" step="0.1" inputmode="decimal" value="5.0"></div>
+            <div class="field"><label for="mc-term">Term (years)</label><input id="mc-term" type="number" min="1" max="40" step="1" inputmode="numeric" value="25"></div>
+          </div>
+          <div id="mc-result" aria-live="polite"></div>
+        </form>
+      </div>
+
+      <aside class="side-stack">
+        <div class="panel">
+          <h3>Typical UK mortgage rates</h3>
+          <p>Planning figures for late 2025. Rates change often. Get a quote from a lender or broker.</p>
+          <div class="table-wrap"><table class="tbl">
+            <thead><tr><th>Deal</th><th>Typical rate</th></tr></thead>
+            <tbody>
+              <tr><td>Bank of England base rate</td><td><b>3.75%</b></td></tr>
+              <tr><td>2-year fixed</td><td><b>5.2%</b></td></tr>
+              <tr><td>5-year fixed</td><td><b>5.0%</b></td></tr>
+              <tr><td>Tracker</td><td><b>5.3%</b></td></tr>
+              <tr><td>Standard variable rate</td><td><b>7.0%</b></td></tr>
+            </tbody>
+          </table></div>
+          <p class="note">These are averages for new home loans. The rate you get depends on your deposit, income, credit history and the property. Leasehold flats with under 80 years left can be hard to mortgage.</p>
+        </div>
+        <div class="callout warn">
+          <b>Sample data.</b> This page is a planning guide for the demo. It is not financial advice and it is not a live rate feed. Always check current rates, rents and service charge accounts before you bid.
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="wrap">
+      <div class="sec-head"><div><h2>Average rents</h2><p>Typical private monthly rent from the ONS private rent index (late 2025 sample).</p></div></div>
+      <div class="rule-grid">
+        <div><h3>United Kingdom</h3><p><b>£1,376 a month</b> on average. Rents rose about 3% in the last year.</p></div>
+        <div><h3>London</h3><p><b>£2,250 a month</b> on average. Flats cost more than houses per square metre.</p></div>
+        <div><h3>Gross yield</h3><p>Annual rent divided by the price you pay. At auction, a lot bought near the guide price often yields more than the same home at full market price.</p></div>
+        <div><h3>Check the costs</h3><p>Service charges, ground rent, repairs and void periods come out of the rent. Each lot page shows an estimated rent and the rent left after service charge and ground rent.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="wrap">
+      <div class="sec-head"><div><h2>Leasehold running costs</h2><p>What to expect on a flat with a long lease. Always read the service charge accounts and the lease in the pack.</p></div></div>
+      <div class="rule-grid">
+        <div><h3>Service charge</h3><p>London high-rise blocks typically cost <b>£4 to £7 per square foot a year</b>. A Canary Wharf studio often pays <b>£5,000 to £6,000 a year</b>. Larger flats and penthouses pay more.</p></div>
+        <div><h3>Ground rent</h3><p>Older leases often charge <b>£250 to £750 a year</b>. New leases granted since June 2022 usually charge a peppercorn rent (effectively £0).</p></div>
+        <div><h3>Lease length</h3><p>New-build flats often have 125 to 999 years. Resale flats often have about 90 to 125 years left. A lease under 80 years is harder to mortgage and costs more to extend.</p></div>
+        <div><h3>Other costs</h3><p>Buildings insurance is usually inside the service charge. Budget for council tax, letting agent fees (about 10% to 12% of rent) and repairs.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="wrap">
+      <div class="sec-head"><div><h2>Auction fees and stamp duty</h2><p>What buyers pay on top of the winning bid.</p></div></div>
+      <div class="rule-grid">
+        <div><h3>Buyer reservation fee</h3><p>On this site the example fee is <b>4.8% of the winning bid including VAT, minimum £6,000</b>. Modern UK auctions often charge around this level. Traditional auctions usually take a 10% deposit on the day plus a buyer's premium.</p></div>
+        <div><h3>Stamp duty (SDLT)</h3><p>England and Northern Ireland, rates from 1 April 2025: 0% to £125,000, 2% to £250,000, 5% to £925,000, 10% to £1.5 million, 12% above. Additional homes add 5 percentage points. First-time buyers get relief up to £500,000.</p></div>
+        <div><h3>Legal costs</h3><p>Budget for searches, a solicitor and any leasehold enquiry fees. On auction lots the pack is ready before you bid, so the legal work is faster.</p></div>
+        <div><h3>Total if you win</h3><p>Use the <a class="link-gold" href="fees.html">fee and stamp duty calculator</a>, or open any lot page to see that lot's total cost, estimated rent and mortgage repayment.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

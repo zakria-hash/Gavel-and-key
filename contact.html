@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Contact Gavel &amp; Key: send a message to the auction team, read the demo contact details, and check our fraud warning.">
+<title>Contact · Gavel &amp; Key</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<main id="main">
+  <section class="page-head">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span>Contact</span></nav>
+      <h1>Talk to the auction team</h1>
+      <p>Ask about a lot, a viewing, a fee or selling. In this demo a message is saved for the staff panel. No email is sent and no one will call you.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap contact-grid">
+      <div class="panel">
+        <h3>Demo contact details</h3>
+        <div class="contact-item"><small>Phone</small><b>01632 960 214</b><p>A demo number (Ofcom drama range). It is not monitored.</p></div>
+        <div class="contact-item"><small>Email</small><b>hello@gavelandkey.example</b><p>Example address for the demo. No mailbox is monitored.</p></div>
+        <div class="contact-item"><small>Hours</small><b>Monday to Friday, 9:00 to 17:30</b><p>For a live service, the auction team would answer in these hours and on auction closing days.</p></div>
+        <div class="contact-item"><small>Office</small><b>No postal office in this demo</b><p>This is a demonstration site. A real registered office and company number would be shown here before launch.</p></div>
+        <div class="contact-item"><small>Lots</small><b>Each lot has a named contact</b><p>Open a lot page to see the auctioneer or property specialist for that lot. Team names are illustrative.</p></div>
+      </div>
+
+      <form class="panel form-panel enquiry-form" data-type="CONTACT" novalidate>
+        <h3>Send a message</h3>
+        <div class="row2">
+          <div class="field"><label for="c-name">Your name</label><input id="c-name" name="name" type="text" autocomplete="name"></div>
+          <div class="field"><label for="c-email">Email</label><input id="c-email" name="email" type="email" autocomplete="email"></div>
+        </div>
+        <div class="field"><label for="c-phone">Phone (optional)</label><input id="c-phone" name="phone" type="tel" autocomplete="tel"></div>
+        <div class="field"><label for="c-message">Message</label><textarea id="c-message" name="message" placeholder="Tell us which lot or question this is about."></textarea><span class="note">At least 5 characters.</span></div>
+        <button class="btn btn-ink" type="submit">Send message</button>
+        <p class="msg" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="section-tight" id="fraud">
+    <div class="wrap">
+      <div class="callout warn">
+        <b>Fraud warning — protect yourself.</b>
+        <p class="mt-3">Property auctions attract fraudsters. Please check these points in any live sale:</p>
+        <ul class="prose-list mt-3">
+          <li>We will never ask you to send money to a personal bank account, or to move money at short notice because of a “change of details” email.</li>
+          <li>Check any bank details by phone with the firm, using a number you find yourself. Do not use a number from an email.</li>
+          <li>We will never ask for your online banking password or a one-time code.</li>
+          <li>Read the pack and the addendum on the lot page. Do not rely on documents sent by a third party.</li>
+          <li>In this demo, the test checkout takes no real money. Do not send real money or real ID documents to anyone about this site.</li>
+        </ul>
+        <p class="mt-3">If you think you have been targeted, contact your bank and report it to Action Fraud (the UK national reporting centre for fraud and cyber crime).</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

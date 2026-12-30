@@ -3,68 +3,73 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>How auctions work — Gavel &amp; Key</title>
+<meta name="description" content="How Gavel &amp; Key auctions work for buyers and sellers: registration, bidding, reserve price, soft close, the reservation fee and what happens after a win.">
+<title>How it works · Gavel &amp; Key</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-<script src="supabase-config.js" defer></script>
-<script src="lots.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
 
-<main>
+<main id="main">
   <section class="page-head">
     <div class="wrap">
-      <span class="eyebrow">How auctions work</span>
-      <h1>A winning bid is a binding contract</h1>
-      <p>Read this page before you bid. It explains each step in plain English, from registration to completion.</p>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span>How it works</span></nav>
+      <h1>How the auction works</h1>
+      <p>Two journeys and one clear set of rules. This page gives the short version. The <a class="link-gold" href="buying.html">buyer guide</a> and <a class="link-gold" href="selling.html">seller guide</a> go stage by stage. This site is a demo: no real sales and no real payments.</p>
     </div>
   </section>
 
-  <section>
-    <div class="wrap guide">
-      <article class="panel">
-        <h4>1. Register and verify your identity</h4>
-        <p>Create an account with your name, email and password. Then open your account page and send your phone number, home address and a photo of your ID. A member of staff checks these details before you can bid. This is an anti-money-laundering check and it is required by law for property auctions.</p>
+  <section class="section">
+    <div class="wrap journey-grid">
+      <article class="journey">
+        <h2>If you are buying</h2>
+        <p>From your first search to the day the sale completes.</p>
+        <ol>
+          <li><h3>Register to bid</h3><p>Create a free buyer account, then register to bid for the lot: accept the auction terms and add a sample ID check. Bidding on a lot needs an approved registration.</p></li>
+          <li><h3>Check the lot</h3><p>Look at the photos, description, key features, property facts and the Buyer Information Pack preview, including any addendum, before you bid.</p></li>
+          <li><h3>Place a bid</h3><p>If no one has bid yet, the first bid must be at least the starting bid. After that, each bid must be the current bid plus the bid step. You can also set an auto-bid maximum, and we bid the next step for you. Every bid is checked on the server, so two bids cannot both win.</p></li>
+          <li><h3>Watch the clock</h3><p>If someone bids in the last 2 minutes, the end time moves to 2 minutes after that bid. This is the soft close. It gives everyone a fair chance to answer.</p></li>
+          <li><h3>Win and pay the fee</h3><p>If you are the highest bidder when the timer ends and the reserve is met, your account shows the example reservation fee to pay. You have 24 hours to pay it. After payment the lot shows “Deposit paid”.</p></li>
+        </ol>
       </article>
 
-      <article class="panel">
-        <h4>2. Read the legal pack</h4>
-        <p>Each lot page lists the documents in its legal pack, such as the title register, energy certificate and local searches. When you bid and win, you are bound by those documents. Check them before you bid, not after.</p>
+      <article class="journey dark">
+        <h2>If you are selling</h2>
+        <p>You set the terms. Buyers compete in the open.</p>
+        <ol>
+          <li><h3>Submit your property</h3><p>Log in with a seller account and enter the title, address, property type, key features, guide price, starting bid, private reserve, bid step and auction dates. You can also ask for an auction valuation first.</p></li>
+          <li><h3>Staff review</h3><p>Staff check every listing. When it is approved, it gets a lot number and a scheduled auction window. If something is missing, staff reject it with a reason.</p></li>
+          <li><h3>The lot goes live</h3><p>Buyers can see the photos, the facts, the guide price and the clock. The reserve price stays private and is never shown.</p></li>
+          <li><h3>The auction ends</h3><p>If the highest bid reaches the reserve, the lot sells to that bidder. If it does not, the lot is marked unsold.</p></li>
+          <li><h3>After the sale</h3><p>The winning bidder pays the reservation fee, and the balance and completion follow the contract. Seller fees are agreed when the property is instructed. This demo charges no seller fee.</p></li>
+        </ol>
       </article>
+    </div>
+  </section>
 
-      <article class="panel">
-        <h4>3. Place a bid</h4>
-        <p>The lot page shows the current bid, the smallest next bid you can make, and the time left. When your bid is accepted, you see your buyer's premium and the total you would pay before anything else happens. You can watch as many lots as you like with the Save this lot button.</p>
-      </article>
+  <section class="section-tight">
+    <div class="wrap">
+      <div class="callout"><b>Go deeper:</b> <a href="buying.html">buyer guide (6 stages)</a> · <a href="selling.html">seller guide (7 stages)</a> · <a href="valuation.html">request a valuation</a> · <a href="fees.html">fees and stamp duty</a> · <a href="faq.html">FAQ</a> · <a href="glossary.html">glossary</a>.</div>
+    </div>
+  </section>
 
-      <article class="panel">
-        <h4>4. Reserve price</h4>
-        <p>Each seller sets a private reserve price: the lowest amount they will accept. It is never shown to buyers. The lot sells only if the highest bid at the end reaches the reserve. If it does not, the lot is marked unsold and may be offered again.</p>
-      </article>
-
-      <article class="panel">
-        <h4>5. Soft close</h4>
-        <p>If someone bids in the last 10 minutes of an auction, the end time moves 10 minutes later. This stops last-second bids and gives everyone a fair chance to respond.</p>
-      </article>
-
-      <article class="panel">
-        <h4>6. If you win</h4>
-        <p>The highest bid when the timer ends wins, if it meets the reserve. You then pay a deposit of 10% of the winning price and the buyer's premium. Completion follows about 28 days later. Your account page lists your won lots, amounts and deadlines.</p>
-      </article>
-
-      <article class="panel">
-        <h4>7. If you sell</h4>
-        <p>Submit your property with photos, a guide price and your private reserve. Your account dashboard shows views, saved lots, bids and the highest bid, and after the sale it shows your fees and the amount you receive. Bidders' names are never shown to sellers.</p>
-      </article>
-
-      <article class="panel">
-        <h4>Questions about cost?</h4>
-        <p>Use the <a href="fees.html" style="color:var(--gold);text-decoration:underline">fee calculator</a> to see the numbers for your side of the sale. Payments are not taken on this website in this version.</p>
-      </article>
+  <section class="section-tight">
+    <div class="wrap">
+      <div class="sec-head"><h2>Questions, answered plainly</h2></div>
+      <div class="faq-grid">
+        <article class="faq"><h3>What is a reserve price?</h3><p>The lowest amount the seller will accept. It is private and never shown to buyers. A lot sells only if the highest bid at the end reaches the reserve.</p></article>
+        <article class="faq"><h3>What is a soft close?</h3><p>A bid in the final 2 minutes moves the end time to 2 minutes after that bid, so no one can win with a last-second bid.</p></article>
+        <article class="faq"><h3>What is auto-bid?</h3><p>You set a private maximum. When someone bids against you, the system bids the next step for you, up to that maximum. No other bidder can see your maximum, and you can cancel it at any time.</p></article>
+        <article class="faq"><h3>Do I need ID to bid?</h3><p>Yes. Register to bid for the specific lot, accept the terms and add a sample ID check. The registration is for one lot. In this demo the check is instant and stores only the last 4 characters.</p></article>
+        <article class="faq"><h3>What is the buyer reservation fee?</h3><p>An example fee of 4.8% of the winning bid including VAT, minimum £6,000, paid on top of the purchase price. See the <a href="fees.html">fee calculator</a>. It is not a final business fee.</p></article>
+        <article class="faq"><h3>What happens if I win?</h3><p>Your account shows the fee to pay. You have 24 hours to pay it. The balance and completion then follow the contract.</p></article>
+        <article class="faq"><h3>Is this website real?</h3><p>No. Gavel &amp; Key is a working demo. Listings, photos, legal documents and payments are samples. No real money is taken.</p></article>
+        <article class="faq"><h3>Can I bid as a seller?</h3><p>No. Seller accounts cannot bid. Register a separate buyer account to bid on lots.</p></article>
+      </div>
+      <p class="mt-3"><a class="text-link" href="faq.html">Read all the frequently asked questions →</a></p>
     </div>
   </section>
 </main>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Request an auction valuation from Gavel &amp; Key. Tell us about your property and timescale. Staff see the request in the staff panel (demo).">
+<title>Request a valuation · Gavel &amp; Key</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<main id="main">
+  <section class="page-head">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><a href="selling.html">Selling</a><span>/</span><span>Request a valuation</span></nav>
+      <h1>Request an auction valuation</h1>
+      <p>Thinking of selling? Tell us about the property. An auction valuer would suggest a guide price and a private reserve. In this demo your request goes to the staff panel and no email is sent.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap content-grid">
+      <form class="panel form-panel enquiry-form" data-type="VALUATION" novalidate>
+        <h3>Your property</h3>
+        <div class="row2">
+          <div class="field"><label for="val-name">Your name</label><input id="val-name" name="name" type="text" autocomplete="name"></div>
+          <div class="field"><label for="val-email">Email</label><input id="val-email" name="email" type="email" autocomplete="email"></div>
+        </div>
+        <div class="field"><label for="val-phone">Phone (optional)</label><input id="val-phone" name="phone" type="tel" autocomplete="tel"></div>
+        <div class="field">
+          <label for="val-message">Property address and what you want to do</label>
+          <textarea id="val-message" name="message" placeholder="e.g. 12 Ash Road, Sale M33 4AB. A three-bedroom semi with no chain. I would like to sell in the next three months."></textarea>
+          <span class="note">At least 5 characters. Add the town, postcode and your timescale.</span>
+        </div>
+        <button class="btn btn-ink" type="submit">Send valuation request</button>
+        <p class="msg" role="alert"></p>
+      </form>
+
+      <aside class="side-stack">
+        <div class="panel">
+          <h3>What an auction valuation covers</h3>
+          <ol>
+            <li><b>The likely guide range</b>What buyers may pay, based on recent sales.</li>
+            <li><b>A reserve you can live with</b>Your private lowest price.</li>
+            <li><b>A timescale</b>How long the auction should run and when you could complete.</li>
+          </ol>
+        </div>
+        <div class="panel">
+          <h3>Why sell at auction?</h3>
+          <ul class="ticks simple">
+            <li>Buyers bid in the open, so the market sets the price.</li>
+            <li>A fixed end date gives you a clear plan.</li>
+            <li>Your reserve stays private.</li>
+          </ul>
+          <p class="mt-3"><a class="text-link" href="selling.html">Read the seller guide →</a></p>
+        </div>
+        <div class="callout">
+          <b>Demo note.</b> This form saves a sample request. No one will call you, and no email is sent. Staff can see the request on the staff panel.
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

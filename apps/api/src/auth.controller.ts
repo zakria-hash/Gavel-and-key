@@ -1,0 +1,60 @@
+import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import {
+  clearSessionCookie,
+  parseCookies,
+  rateLimit,
+  requireUser,
+  SESSION_COOKIE,
+  setSessionCookie,
+  type RequestWithUser,
+} from './common/http';
+import { AuthService } from './auth.service';
+
+@Controller('auth')
+export class AuthController {
+  constructor(private readonly auth: AuthService) {}
+
+  @Post('register')
+  async register(
+    @Req() req: RequestWithUser,
+    @Res({ passthrough: true }) res: Response,
+    @Body() body: unknown,
+  ) {
+    rateLimit(`register:${req.ip}`, Number(process.env.REGISTER_RATE_LIMIT_PER_HOUR) || 5, 60 * 60 * 1000);
+    rateLimit(`register-agent:${req.ip}`, Number(process.env.REGISTER_RATE_LIMIT_PER_HOUR) || 5, 60 * 60 * 1000);
+    const { user, token } = await this.auth.register(body);
+    setSessionCookie(res, token, process.env.WEB_URL ?? 'http://127.0.0.1:3000');
+    return { user };
+  }
+
+  @Post('login')
+  @HttpCode(200)
+  async login(
+    @Req() req: RequestWithUser,
+    @Res({ passthrough: true }) res: Response,
+    @Body() body: Record<string, unknown>,
+  ) {
+    const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+    rateLimit(`login:${req.ip}:${email}`, 10, 15 * 60 * 1000);
+    rateLimit(`login-email:${email}`, 20, 15 * 60 * 1000);
+    const previousToken = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+    const { user, token } = await this.auth.login(body, previousToken);
+    setSessionCookie(res, token, process.env.WEB_URL ?? 'http://127.0.0.1:3000');
+    return { user };
+  }
+
+  @Post('logout')
+  @HttpCode(200)
+  async logout(@Req() req: RequestWithUser, @Res({ passthrough: true }) res: Response) {
+    const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+    await this.auth.logout(token);
+    clearSessionCookie(res, process.env.WEB_URL ?? 'http://127.0.0.1:3000');
+    return { ok: true };
+  }
+
+  @Get('me')
+  me(@Req() req: RequestWithUser) {
+    return { user: requireUser(req) };
+  }
+}

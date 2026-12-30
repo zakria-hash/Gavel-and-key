@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Sample property illustration">
+  <rect width="800" height="600" fill="#FBFBF8"/>
+  <circle cx="650" cy="120" r="52" fill="#F5B841"/>
+  <rect y="430" width="800" height="170" fill="#DDEBE2"/>
+  <rect y="470" width="800" height="10" fill="#145A43" opacity="0.15"/>
+
+  <!-- trees -->
+  <rect x="92" y="330" width="14" height="110" fill="#0E2E23"/>
+  <circle cx="99" cy="300" r="58" fill="#145A43"/>
+  <circle cx="66" cy="330" r="34" fill="#145A43"/>
+  <circle cx="134" cy="328" r="32" fill="#145A43"/>
+  <rect x="694" y="350" width="12" height="90" fill="#0E2E23"/>
+  <circle cx="700" cy="322" r="46" fill="#145A43"/>
+
+  <!-- house body -->
+  <rect x="180" y="268" width="440" height="172" fill="#A8321E"/>
+  <rect x="180" y="268" width="440" height="10" fill="#8A2817"/>
+  <!-- roof -->
+  <polygon points="160,272 400,138 640,272" fill="#0E2E23"/>
+  <polygon points="400,138 640,272 610,272 400,160 190,272 160,272" fill="#0E2E23" opacity="0.6"/>
+  <!-- chimney -->
+  <rect x="538" y="156" width="34" height="72" fill="#7C2314"/>
+  <rect x="530" y="146" width="50" height="12" fill="#0E2E23"/>
+
+  <!-- door -->
+  <rect x="372" y="330" width="56" height="110" fill="#145A43"/>
+  <rect x="382" y="344" width="36" height="36" fill="#FBFBF8" opacity="0.25"/>
+  <circle cx="418" cy="386" r="4" fill="#F5B841"/>
+
+  <!-- windows -->
+  <g fill="#FBFBF8">
+    <rect x="222" y="316" width="92" height="86"/>
+    <rect x="486" y="316" width="92" height="86"/>
+    <rect x="298" y="200" width="64" height="50"/>
+  </g>
+  <g fill="#DDEBE2">
+    <rect x="228" y="322" width="38" height="36"/>
+    <rect x="270" y="322" width="38" height="36"/>
+    <rect x="228" y="362" width="38" height="34"/>
+    <rect x="270" y="362" width="38" height="34"/>
+    <rect x="492" y="322" width="38" height="36"/>
+    <rect x="534" y="322" width="38" height="36"/>
+    <rect x="492" y="362" width="38" height="34"/>
+    <rect x="534" y="362" width="38" height="34"/>
+  </g>
+  <!-- window sills -->
+  <rect x="218" y="402" width="100" height="8" fill="#F5B841"/>
+  <rect x="482" y="402" width="100" height="8" fill="#F5B841"/>
+
+  <!-- path and lawn -->
+  <polygon points="360,440 440,440 500,600 300,600" fill="#FBFBF8"/>
+  <polygon points="300,600 500,600 490,560 310,560" fill="#F5B841" opacity="0.35"/>
+  <rect x="160" y="430" width="580" height="10" fill="#7D8F86"/>
+
+  <!-- low hedge -->
+  <g fill="#145A43" opacity="0.9">
+    <rect x="200" y="446" width="120" height="22" rx="8"/>
+    <rect x="486" y="446" width="120" height="22" rx="8"/>
+  </g>
+  <rect x="228" y="473" width="64" height="14" rx="6" fill="#0E2E23" opacity="0.25"/>
+
+  <!-- caption plate -->
+  <rect x="28" y="28" width="150" height="34" rx="4" fill="#0E2E23"/>
+  <text x="42" y="51" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#FBFBF8" letter-spacing="0.4">SAMPLE PROPERTY</text>
+</svg>
