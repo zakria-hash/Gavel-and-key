@@ -76,6 +76,7 @@
         </div>
         <div class="field"><label for="rent">Estimated monthly rent (£, optional)</label><input id="rent" name="rent" type="number" min="0" step="10" inputmode="numeric" placeholder="e.g. 1850"><span class="note">Used to show an estimated rent and gross yield on the lot page. Leave empty if you are not sure.</span></div>
         <div class="field"><label for="reserve">Reserve price (£, private)</label><input id="reserve" name="reserve" type="number" min="1" step="1000" inputmode="numeric" placeholder="Same as guide price"><span class="note">The lowest price you will accept. Buyers never see it. Leave empty to use the guide price. Cannot be below the starting bid.</span></div>
+        <div class="field"><label for="buy-now">Buy It Now price (£, optional)</label><input id="buy-now" name="buy-now" type="number" min="1" step="1000" inputmode="numeric" placeholder="e.g. 440000"><span class="note">A fixed price a registered buyer can take the lot at before any bid is placed. It must be at or above the reserve. Leave empty to turn Buy It Now off.</span></div>
         <div class="row2">
           <div class="field"><label for="auction-start">Auction starts</label><input id="auction-start" name="auction-start" type="datetime-local"></div>
           <div class="field"><label for="auction-end">Auction ends</label><input id="auction-end" name="auction-end" type="datetime-local"><span class="note">The auction must run for 1 to 30 days and start in the future.</span></div>
@@ -83,9 +84,21 @@
         <div class="field"><label for="description">Property description</label><textarea id="description" name="description" placeholder="Describe the property, its condition and what makes it special."></textarea></div>
         <div class="field"><label for="features">Key features (optional)</label><textarea id="features" name="features" placeholder="One feature per line, up to 12&#10;e.g. Private garden&#10;Close to the station"></textarea><span class="note">Shown on the lot page as a short list. One feature per line, up to 80 characters each.</span></div>
         <div class="field">
+          <label for="photo-upload">Upload photos (optional)</label>
+          <input id="photo-upload" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+          <span class="note">JPG, PNG or WebP, up to 5 MB each. Uploaded photos go live with your listing. Leave empty to use the sample image.</span>
+          <ul class="upload-list" id="photo-list"></ul>
+        </div>
+        <div class="field">
+          <label for="doc-upload">Upload legal pack documents (PDF, optional)</label>
+          <input id="doc-upload" type="file" accept="application/pdf" multiple>
+          <span class="note">PDF up to 10 MB each. They appear in the Buyer Information Pack on the lot page.</span>
+          <ul class="upload-list" id="doc-list"></ul>
+        </div>
+        <div class="field">
           <label for="image-urls">Photo links (optional)</label>
           <textarea id="image-urls" name="image-urls" placeholder="https://example.com/photo-1.jpg"></textarea>
-          <span class="note">One direct https image link per line, up to 10. Photo uploads are not enabled in this version; leave empty to use the sample image.</span>
+          <span class="note">One direct https image link per line, up to 10. You can also upload photos above. Leave empty to use the sample image.</span>
         </div>
         <button class="btn btn-ink" type="submit">Submit for review</button>
         <p class="msg" id="sell-msg" role="alert"></p>

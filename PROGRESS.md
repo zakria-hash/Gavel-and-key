@@ -123,3 +123,38 @@ Everything in `SITE_IMPROVEMENTS.md` that can be built honestly in a demo was bu
 - Not re-tested in the browser: sell form with the new optional fields (council tax band, features, lease years, ground rent, service charge — verified in code only), valuation form submit (same handler as the tested contact/viewing forms), auto-bid competing two-buyer UI flow (API and smoke cover it), and the new pages at widths between 390 and 1280 px beyond the overflow checks.
 - Not built (and not claimed anywhere on the site): real ID/AML verification, email alerts or saved-search alerts, Buy It Now / pre-auction offer formats, real legal pack uploads, real payments, partner programme.
 - No trade-body membership (TPO, Propertymark, RICS) is shown or claimed; legal and trust pages are clearly labelled sample/demo.
+
+## Version 2 — "Launch Edition" (31 Dec 2026)
+
+Goal: remove the reasons the boss cannot call the demo launch-ready. No fake memberships: the new
+trust pages say clearly that the company holds none yet and list what a live business must have.
+
+- **Uploads (built):** seller/agency can upload photos (JPG/PNG/WebP, max 5 MB) and PDF legal pack
+  documents (max 10 MB) on `sell.html`. Files are sniffed by first bytes (not by name), stored in
+  the upload folder (`UPLOAD_DIR`, default `apps/api/uploads`, git-ignored) and served at
+  `GET /api/v1/files/<name>`. Photos feed the lot gallery; PDFs replace the sample pack list on
+  the lot page. Demo storage is local disk; a live service would use object storage.
+- **Emails (built, demo outbox):** outbid alert, auction won, Buy It Now, payment receipt and
+  password reset messages are stored in `email_outbox` and shown in the staff panel ("Email outbox
+  (demo)"). If `RESEND_API_KEY` is set, the same text is sent through Resend; no new dependency.
+- **Password reset (built):** "Forgot your password?" on `account.html` → one-use link (1 hour) →
+  new password with the same policy → old sessions signed out. In demo email mode (no provider
+  key) the page shows the link with a clear "Demo email mode" label.
+- **Trust pages (built, sample/placeholder):** `bidder-code.html`, `disclosures.html`,
+  `acceptable-use.html`, `client-money.html`. Footer legal row updated. `client-money.html` and
+  `disclosures.html` state that no redress or CMP membership is held or claimed, and list what a
+  live launch needs (redress, CMP, HMRC AML, company details).
+- **Buy It Now (built):** optional fixed price per listing (`buyNowPence`, at or above the
+  reserve). A registered bidder can take a live lot before any bid is placed at
+  `POST /api/v1/auctions/:id/buy-now`; the lot ends sold, the example fee is then due. It closes
+  once the first bid is placed. Seed sets it on lots 2, 4 (already has a bid, so closed), 8, 11, 14, 19 and 24.
+- **Preview link (prepared, not deployed):** `DEPLOY.md` holds the steps and env vars; API supports
+  `API_HOST`, the site proxy supports `API_URL`, and `ALLOW_DEMO_SEED` / `ALLOW_DEMO_CHECKOUT`
+  let the seed and demo checkout run when `NODE_ENV=production` on a demo host. Needs the user's
+  hosting account — not run by the assistant.
+- **Migration `0005_v2_launch`:** `listings.buy_now_pence`, `listings.pack_documents`, tables
+  `email_outbox`, `password_reset_tokens`.
+- **Not in V2:** real Stripe keys/test run (removed from scope by the user), real email provider
+  key, object storage for uploads, redaction of uploaded PDFs, real AML/ID checks.
+- **Not changed:** seller-side edit prefill for the new upload lists is built in code and not yet
+  clicked through in a browser; design and fee rules are unchanged.

@@ -53,6 +53,20 @@ export class AuthController {
     return { ok: true };
   }
 
+  @Post('forgot-password')
+  @HttpCode(200)
+  forgotPassword(@Req() req: RequestWithUser, @Body() body: Record<string, unknown>) {
+    rateLimit(`forgot:${req.ip}`, 10, 15 * 60 * 1000);
+    return this.auth.forgotPassword(body);
+  }
+
+  @Post('reset-password')
+  @HttpCode(200)
+  resetPassword(@Req() req: RequestWithUser, @Body() body: Record<string, unknown>) {
+    rateLimit(`reset:${req.ip}`, 10, 15 * 60 * 1000);
+    return this.auth.resetPassword(body);
+  }
+
   @Get('me')
   me(@Req() req: RequestWithUser) {
     return { user: requireUser(req) };

@@ -272,12 +272,39 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email()),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(20).max(200),
+  password: passwordSchema,
+});
+
+// Uploaded files are stored by the API and served at /api/v1/files/<32 hex>.<ext>.
+const INTERNAL_FILE_URL = /^\/api\/v1\/files\/[a-f0-9]{32}\.(jpg|png|webp|pdf)$/;
+
+export function isAllowedImageUrl(u: string): boolean {
+  if (INTERNAL_FILE_URL.test(u)) return /\.(jpg|png|webp)$/.test(u);
+  return u.startsWith('https://') && !/\.svg(\?|#|$)/i.test(u);
+}
+
+export function isAllowedDocumentUrl(u: string): boolean {
+  return u.startsWith('https://') || INTERNAL_FILE_URL.test(u);
+}
+
 const httpsImageUrl = z
   .string()
   .trim()
   .max(2048)
-  .refine((u) => u.startsWith('https://'), 'Image URL must start with https://')
-  .refine((u) => !/\.svg(\?|#|$)/i.test(u), 'SVG images are not allowed');
+  .refine(isAllowedImageUrl, 'Use an https:// image link or upload a JPG, PNG or WebP photo');
+
+const packDocumentSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  url: z.string().trim().max(2048).refine(isAllowedDocumentUrl, 'Document link must be https:// or an uploaded PDF'),
+});
+
+export type PackDocument = z.infer<typeof packDocumentSchema>;
 
 const isoDate = z.string().refine((v) => !Number.isNaN(Date.parse(v)), 'Invalid date');
 
@@ -319,6 +346,7 @@ export const listingSchema = z
     auctioneerNote: z.string().trim().max(1000).optional().or(z.literal('')),
     importantNotice: z.string().trim().max(1000).optional().or(z.literal('')),
     estimatedRentPence: z.number().int().min(1).max(MAX_PRICE_PENCE).optional().nullable(),
+    buyNowPence: z.number().int().min(PENCE_MIN).max(MAX_PRICE_PENCE).nullable().optional(),
     guidePricePence: z.number().int().min(PENCE_MIN).max(MAX_PRICE_PENCE),
     startingBidPence: z.number().int().min(PENCE_MIN).max(MAX_PRICE_PENCE),
     reservePricePence: z.number().int().min(PENCE_MIN).max(MAX_PRICE_PENCE),
@@ -326,6 +354,7 @@ export const listingSchema = z
     auctionStartAt: isoDate,
     auctionEndAt: isoDate,
     imageUrls: z.array(httpsImageUrl).max(10).optional().default([]),
+    packDocuments: z.array(packDocumentSchema).max(10).optional().default([]),
     useSampleImage: z.boolean().optional().default(false),
   })
   .superRefine((v, ctx) => {
@@ -341,6 +370,13 @@ export const listingSchema = z
         code: 'custom',
         path: ['startingBidPence'],
         message: 'Starting bid should not be higher than the guide price',
+      });
+    }
+    if (v.buyNowPence != null && v.buyNowPence < v.reservePricePence) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['buyNowPence'],
+        message: 'Buy It Now price must be the same as or higher than the reserve price',
       });
     }
     const start = Date.parse(v.auctionStartAt);
@@ -491,6 +527,8 @@ export interface SellerListingDto {
   importantNotice: string | null;
   guidePricePence: number;
   estimatedRentPence: number | null;
+  buyNowPence: number | null;
+  packDocuments: PackDocument[];
   startingBidPence: number;
   reservePricePence: number;
   bidStepPence: number;
@@ -529,6 +567,8 @@ export interface PublicListingDto {
   contactRole: string | null;
   guidePricePence: number;
   estimatedRentPence: number | null;
+  buyNowPence: number | null;
+  packDocuments: PackDocument[];
   startingBidPence: number;
   feePence: number | null;
   status: 'UPCOMING' | 'LIVE' | 'ENDED_SOLD' | 'ENDED_UNSOLD';
@@ -609,6 +649,22 @@ export interface AdminListingDto extends SellerListingDto {
   sellerName: string;
   sellerEmail: string;
   bids: AdminBidDto[];
+}
+
+export interface OutboxEmailDto {
+  id: string;
+  toEmail: string;
+  subject: string;
+  body: string;
+  kind: string;
+  createdAt: string;
+}
+
+export interface UploadResultDto {
+  url: string;
+  name: string;
+  kind: 'image' | 'document';
+  size: number;
 }
 
 export interface AuditLogDto {

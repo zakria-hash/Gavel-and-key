@@ -8,7 +8,8 @@ dotenv.config({
 });
 
 import { NestFactory } from '@nestjs/core';
-import { json } from 'express';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { json, raw } from 'express';
 import type { NextFunction, Response } from 'express';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/errors';
@@ -32,9 +33,13 @@ async function bootstrap(): Promise<void> {
   }
 
   const webUrl = process.env.WEB_URL ?? 'http://127.0.0.1:3000';
-  const app = await NestFactory.create(AppModule, { rawBody: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
+  // Behind a host proxy, req.ip is the proxy IP unless Express is told to trust one hop.
+  if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
   app.setGlobalPrefix('api/v1');
   app.use(json({ limit: '200kb' }));
+  // Raw file uploads: only the allowed photo and PDF types reach the upload controller.
+  app.use('/api/v1/uploads', raw({ type: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'], limit: '10mb' }));
   app.use(securityHeaders);
   app.use(originCheck(webUrl));
   // Global per-IP limit: 300 requests a minute. Stricter limits apply to login, registration and bids.
@@ -80,8 +85,9 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
   app.useGlobalFilters(new AllExceptionsFilter());
   const port = Number(process.env.API_PORT ?? 4000);
-  await app.listen(port, '127.0.0.1');
-  console.log(`API listening on http://127.0.0.1:${port}/api/v1`);
+  const apiHost = process.env.API_HOST?.trim() || '127.0.0.1';
+  await app.listen(port, apiHost);
+  console.log(`API listening on http://${apiHost}:${port}/api/v1`);
 }
 
 void bootstrap();

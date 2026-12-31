@@ -50,6 +50,8 @@ export class ListingsService {
       importantNotice: input.importantNotice ? input.importantNotice : null,
       guidePricePence: BigInt(input.guidePricePence),
       estimatedRentPence: input.estimatedRentPence == null ? null : BigInt(input.estimatedRentPence),
+      buyNowPence: input.buyNowPence == null ? null : BigInt(input.buyNowPence),
+      packDocuments: (input.packDocuments ?? []) as Prisma.InputJsonValue,
       startingBidPence: BigInt(input.startingBidPence),
       reservePricePence: BigInt(input.reservePricePence),
       bidStepPence: BigInt(input.bidStepPence),

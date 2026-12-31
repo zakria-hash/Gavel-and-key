@@ -20,6 +20,13 @@ export class BidsController {
     return this.bids.setAutoBid(user.id, id, body);
   }
 
+  @Post(':id/buy-now')
+  buyNow(@Req() req: RequestWithUser, @Param('id') id: string) {
+    const user = requireRole(req, 'BUYER');
+    rateLimit(`buynow:${user.id}`, 10, 60 * 1000);
+    return this.bids.buyNow(user.id, id);
+  }
+
   @Delete(':id/auto-bid')
   cancelAutoBid(@Req() req: RequestWithUser, @Param('id') id: string) {
     const user = requireRole(req, 'BUYER');

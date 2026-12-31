@@ -664,3 +664,11 @@ input[type=checkbox]{width:auto;min-height:0;accent-color:var(--ink-2)}
 .staff-panel h2{font-family:var(--serif);font-size:23px;font-weight:600;line-height:1.2;margin:0}
 .staff-panel h3{font-family:var(--serif);font-size:20px;font-weight:600;margin:18px 0 8px}
 .staff-panel .bid-history li{overflow-wrap:anywhere}
+
+/* ---------- Version 2 additions: uploads, link buttons, demo outbox ---------- */
+.upload-list{display:grid;gap:8px;margin-top:10px}
+.upload-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--ivory);border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 12px;font-size:14px;word-break:break-word}
+.link-btn{background:none;border:0;padding:0;color:var(--ink-2);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.link-btn:hover{color:var(--ink)}
+.email-body{white-space:pre-wrap;word-break:break-word;font-family:var(--sans);font-size:13px;background:var(--ivory);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;margin-top:8px}
+.buy-now-btn{margin-top:14px}

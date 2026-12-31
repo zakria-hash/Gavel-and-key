@@ -54,6 +54,19 @@ async function main() {
   const list = await visitor.call('/listings?pageSize=24');
   assert.equal(list.status, 200);
   assert.ok(list.data.items.length >= 3, 'seeded public listings');
+  // Public contract shape: every list item carries the fields the site reads, and no reserve.
+  for (const item of list.data.items) {
+    assert.equal(typeof item.id, 'string', 'list item id is a string');
+    assert.ok(Number.isInteger(item.lotNumber), 'list item lotNumber is an integer');
+    assert.ok(Number.isInteger(item.startingBidPence), 'list item startingBidPence is an integer');
+    assert.ok(Number.isInteger(item.feePence), 'list item feePence is an integer');
+    assert.ok(item.buyNowPence === null || Number.isInteger(item.buyNowPence), 'list item buyNowPence is a number or null');
+    assert.ok(Array.isArray(item.packDocuments), 'list item packDocuments is an array');
+    assert.ok(Array.isArray(item.imageUrls), 'list item imageUrls is an array');
+    assert.ok(Array.isArray(item.bids), 'list item bids is an array');
+    assert.ok(item.auction && typeof item.auction.id === 'string' && typeof item.auction.status === 'string', 'list item has its auction');
+    assert.equal('reservePricePence' in item, false, 'a public list item has no reserve field');
+  }
   const publicJson = JSON.stringify(list.data);
   assert.ok(!publicJson.includes('reservePricePence'), 'reserve never in public list');
   assert.ok(!publicJson.includes('seller@') && !publicJson.includes('@example.com'), 'no emails in public list');
@@ -76,6 +89,36 @@ async function main() {
   });
   assert.equal(regSeller.status, 201, 'seller registers');
 
+  // 1a. Uploads: seller uploads a photo (PNG) and a legal pack document (PDF) as raw bodies.
+  async function upload(client, buffer, type, name, kind = 'image') {
+    const headers = { ...ORIGIN, 'Content-Type': type, 'X-File-Name': encodeURIComponent(name) };
+    if (client.cookie) headers.Cookie = client.cookie;
+    const res = await fetch(`${WEB}/api/v1/uploads?kind=${kind}`, { method: 'POST', headers, body: buffer });
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+    return { status: res.status, data };
+  }
+  const pngBytes = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    Buffer.from('smoke-test-photo-bytes'),
+  ]);
+  const pdfBytes = Buffer.from('%PDF-1.4\n% smoke test document\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n');
+  assert.equal((await upload(visitor, pngBytes, 'image/png', 'photo.png')).status, 401, 'visitor cannot upload');
+  assert.equal((await upload(seller, pngBytes, 'image/png', 'photo.png', 'document')).status, 415, 'image rejected as a document');
+  assert.equal((await upload(seller, Buffer.from('not a real image file at all'), 'image/png', 'fake.png')).status, 415, 'bad file bytes rejected');
+  const photoUp = await upload(seller, pngBytes, 'image/png', 'smoke-photo.png', 'image');
+  assert.equal(photoUp.status, 201, `photo upload: ${JSON.stringify(photoUp.data)}`);
+  assert.match(photoUp.data.url, /^\/api\/v1\/files\/[a-f0-9]{32}\.png$/, 'upload returns a server file URL');
+  assert.equal(photoUp.data.name, 'smoke-photo.png', 'original file name is kept');
+  const pdfUp = await upload(seller, pdfBytes, 'application/pdf', 'title-register.pdf', 'document');
+  assert.equal(pdfUp.status, 201, `pdf upload: ${JSON.stringify(pdfUp.data)}`);
+  const servedPhoto = await fetch(`${WEB}${photoUp.data.url}`);
+  assert.equal(servedPhoto.status, 200, 'uploaded photo is served');
+  assert.equal(servedPhoto.headers.get('content-type'), 'image/png');
+  assert.equal((await fetch(`${WEB}/api/v1/files/../package.json`)).status, 404, 'file path is not traversable');
+  step('uploads: auth required, type sniffed, served same-origin, document and photo accepted');
+
   const startAt = new Date(Date.now() + 15_000);
   startAt.setMilliseconds(0);
   const endAt = new Date(startAt.getTime() + 2 * 24 * 3600_000);
@@ -96,8 +139,10 @@ async function main() {
     bidStepPence: 100_000,
     auctionStartAt: startAt.toISOString(),
     auctionEndAt: endAt.toISOString(),
-    imageUrls: [],
-    useSampleImage: true,
+    buyNowPence: 22_000_000,
+    imageUrls: [photoUp.data.url],
+    packDocuments: [{ name: 'Title register (sample).pdf', url: pdfUp.data.url }],
+    useSampleImage: false,
   };
   const badListing = await seller.call('/seller/listings', {
     method: 'POST',
@@ -110,7 +155,21 @@ async function main() {
   assert.equal(created.status, 201, `listing created: ${JSON.stringify(created.data)}`);
   const listingId = created.data.id;
   assert.equal(created.data.status, 'DRAFT');
-  assert.ok(created.data.imageUrls.length === 1, 'sample image added');
+  assert.equal(created.data.imageUrls[0], photoUp.data.url, 'uploaded photo is the lot photo');
+  assert.equal(created.data.packDocuments.length, 1, 'uploaded PDF is in the pack');
+  assert.equal(created.data.packDocuments[0].url, pdfUp.data.url);
+  assert.equal(created.data.buyNowPence, 22_000_000, 'Buy It Now price saved');
+  const badBuyNow = await seller.call('/seller/listings', {
+    method: 'POST',
+    body: { ...listingBody, reservePricePence: 19_000_000, buyNowPence: 18_500_000 },
+  });
+  assert.equal(badBuyNow.status, 400, 'Buy It Now below the reserve is rejected');
+  assert.ok(badBuyNow.data.error.fields.buyNowPence, 'field error for Buy It Now');
+  const badUploadUrl = await seller.call('/seller/listings', {
+    method: 'POST',
+    body: { ...listingBody, imageUrls: ['/api/v1/files/../../etc/passwd'], useSampleImage: false },
+  });
+  assert.equal(badUploadUrl.status, 400, 'non-upload image URL is rejected');
 
   const submitted = await seller.call(`/seller/listings/${listingId}/submit`, { method: 'POST' });
   assert.equal(submitted.status, 201, 'submitted for review');
@@ -397,6 +456,98 @@ async function main() {
   assert.equal(enqHandled.data.status, 'HANDLED');
   step('enquiries: guest viewing + valuation requests, admin list + mark handled');
 
+  // 6c. Password reset by email (demo email mode returns the link so the test can follow it)
+  const forgot = await visitor.call('/auth/forgot-password', { method: 'POST', body: { email: `smoke-probe-${stamp}@example.com` } });
+  assert.equal(forgot.status, 200, `forgot password: ${JSON.stringify(forgot.data)}`);
+  assert.ok(forgot.data.demoResetUrl && forgot.data.demoResetUrl.includes('reset='), 'demo email mode gives the reset link');
+  const unknownForgot = await visitor.call('/auth/forgot-password', { method: 'POST', body: { email: `nobody-${stamp}@example.com` } });
+  assert.equal(unknownForgot.status, 200);
+  assert.equal(unknownForgot.data.demoResetUrl, undefined, 'unknown email gets no reset link');
+  const resetToken = new URL(forgot.data.demoResetUrl).searchParams.get('reset');
+  // Asking for a second link cancels the first one.
+  const forgotAgain = await visitor.call('/auth/forgot-password', { method: 'POST', body: { email: `smoke-probe-${stamp}@example.com` } });
+  assert.equal(forgotAgain.status, 200, 'second reset link requested');
+  const newestToken = new URL(forgotAgain.data.demoResetUrl).searchParams.get('reset');
+  assert.notEqual(newestToken, resetToken, 'each reset link has its own token');
+  const staleReset = await visitor.call('/auth/reset-password', { method: 'POST', body: { token: resetToken, password: 'Other-Probe-Pass-123' } });
+  assert.equal(staleReset.status, 400, 'the older reset link stops working after a new link is issued');
+  const weakReset = await visitor.call('/auth/reset-password', { method: 'POST', body: { token: newestToken, password: 'short' } });
+  assert.equal(weakReset.status, 400, 'new password must pass the password policy');
+  const reset = await visitor.call('/auth/reset-password', { method: 'POST', body: { token: newestToken, password: 'New-Probe-Pass-123' } });
+  assert.equal(reset.status, 200, `password reset: ${JSON.stringify(reset.data)}`);
+  const reuse = await visitor.call('/auth/reset-password', { method: 'POST', body: { token: newestToken, password: 'Other-Probe-Pass-123' } });
+  assert.equal(reuse.status, 400, 'reset link works only once');
+  const oldLogin = await visitor.call('/auth/login', { method: 'POST', body: { email: `smoke-probe-${stamp}@example.com`, password: 'Smoke-Pass-12345' } });
+  assert.equal(oldLogin.status, 401, 'old password no longer works');
+  const newLogin = await visitor.call('/auth/login', { method: 'POST', body: { email: `smoke-probe-${stamp}@example.com`, password: 'New-Probe-Pass-123' } });
+  assert.equal(newLogin.status, 200, 'new password works');
+  step('password reset: link issued once, policy enforced, old password fails, new password works');
+
+  // 8. Buy It Now on a seeded live lot with no bids (Orchard Cottage, lot 2) and a lot with bids
+  const bnBuyer = new Client();
+  assert.equal((await bnBuyer.call('/auth/register', { method: 'POST', body: { fullName: 'Buy Now Buyer', email: `smoke-buynow-${stamp}@example.com`, password: 'Smoke-Pass-12345', role: 'BUYER' } })).status, 201);
+  const bnListing = '00000000-0000-4000-8000-000000000102';
+  const bnAuction = '00000000-0000-4000-8000-000000000202';
+  assert.equal((await bnBuyer.call(`/auctions/${bnAuction}/buy-now`, { method: 'POST' })).status, 403, 'Buy It Now needs a bidder registration for the lot');
+  assert.equal((await bnBuyer.call(`/listings/${bnListing}/bid-registration`, { method: 'POST', body: regBody })).status, 201);
+  const boughtNow = await bnBuyer.call(`/auctions/${bnAuction}/buy-now`, { method: 'POST' });
+  assert.equal(boughtNow.status, 201, `bought now: ${JSON.stringify(boughtNow.data)}`);
+  assert.equal(boughtNow.data.bid.amountPence, 83_000_000, 'Buy It Now price is the fixed price');
+  assert.equal(boughtNow.data.auction.status, 'ENDED_SOLD');
+  const bnAfter = await visitor.call(`/listings/${bnListing}`);
+  assert.equal(bnAfter.data.status, 'ENDED_SOLD');
+  assert.equal(bnAfter.data.winningBidPence, 83_000_000);
+  assert.equal((await bnBuyer.call(`/auctions/${bnAuction}/buy-now`, { method: 'POST' })).status, 409, 'ended lot cannot be bought again');
+  const bnCheckout = await bnBuyer.call(`/payments/checkout/${bnAuction}`, { method: 'POST' });
+  assert.equal(bnCheckout.status, 201, 'Buy It Now winner can pay the example fee');
+  assert.equal(bnCheckout.data.amountPence, 3_984_000, '4.8% example fee on £830,000');
+  const seedBuyer1Bn = new Client();
+  assert.equal((await seedBuyer1Bn.call('/auth/login', { method: 'POST', body: { email: 'buyer1@example.com', password: 'DemoPass123!' } })).status, 200);
+  const withBids = await seedBuyer1Bn.call('/auctions/00000000-0000-4000-8000-000000000204/buy-now', { method: 'POST' });
+  assert.equal(withBids.status, 409, 'Buy It Now closes once bidding has started');
+  assert.equal(withBids.data.error.code, 'BUY_NOW_CLOSED');
+  step('Buy It Now: fixed price ends the lot sold, fee due, closed once bidding starts');
+
+  // 8a. Two buyers race for the same Buy It Now lot (Orchard Barn, lot 14): exactly one wins.
+  const bnRaceA = new Client();
+  const bnRaceB = new Client();
+  for (const [client, name] of [[bnRaceA, 'a'], [bnRaceB, 'b']]) {
+    const reg = await client.call('/auth/register', {
+      method: 'POST',
+      body: { fullName: `Race Buyer ${name.toUpperCase()}`, email: `smoke-race-${name}-${stamp}@example.com`, password: 'Smoke-Pass-12345', role: 'BUYER' },
+    });
+    assert.equal(reg.status, 201, `race buyer ${name} registers`);
+  }
+  const raceListing = '00000000-0000-4000-8000-000000000115';
+  const raceAuction = '00000000-0000-4000-8000-000000000215';
+  for (const client of [bnRaceA, bnRaceB]) {
+    assert.equal((await client.call(`/listings/${raceListing}/bid-registration`, { method: 'POST', body: regBody })).status, 201, 'race buyer is registered');
+  }
+  const raced = await Promise.all([
+    bnRaceA.call(`/auctions/${raceAuction}/buy-now`, { method: 'POST' }),
+    bnRaceB.call(`/auctions/${raceAuction}/buy-now`, { method: 'POST' }),
+  ]);
+  assert.deepEqual(raced.map((r) => r.status).sort((x, y) => x - y), [201, 409], 'only one concurrent Buy It Now succeeds');
+  const raceAfter = await visitor.call(`/listings/${raceListing}`);
+  assert.equal(raceAfter.data.status, 'ENDED_SOLD', 'raced lot is sold');
+  const raceLeading = raceAfter.data.bids.filter((b) => b.status === 'LEADING');
+  assert.equal(raceLeading.length, 1, 'exactly one winning bid on the raced lot');
+  assert.equal(raceLeading[0].amountPence, 66_000_000, 'raced lot sold at the Buy It Now price');
+  step('Buy It Now race: two buyers at once, one 201, one 409, one leading bid');
+
+  // 8b. Demo email outbox: admin only, holds outbid, win, receipt and reset messages
+  const anon = new Client();
+  assert.equal((await anon.call('/admin/emails')).status, 401, 'visitors cannot read the email outbox');
+  assert.equal((await bnBuyer.call('/admin/emails')).status, 403, 'buyers cannot read the email outbox');
+  const outbox = await admin.call('/admin/emails');
+  assert.equal(outbox.status, 200);
+  const kinds = new Set(outbox.data.map((e) => e.kind));
+  for (const need of ['OUTBID', 'AUCTION_WON', 'RECEIPT', 'PASSWORD_RESET']) {
+    assert.ok(kinds.has(need), `outbox contains a ${need} email`);
+  }
+  assert.ok(!JSON.stringify(outbox.data).includes('Smoke-Pass'), 'outbox has no passwords');
+  step('demo email outbox records outbid, win, receipt and password reset emails (admin only)');
+
   // 7. Public site pages load (static site at the repo root)
   assert.equal((await fetch(`${WEB}/`)).status, 200, 'home page');
   const detailHtml = await fetch(`${WEB}/property.html?lot=${encodeURIComponent(listingId)}`);
@@ -406,6 +557,7 @@ async function main() {
     'calendar.html', 'buying.html', 'selling.html', 'faq.html', 'glossary.html', 'about.html',
     'contact.html', 'valuation.html', 'partners.html', 'insights.html', 'terms.html',
     'privacy.html', 'complaints.html', 'cookies.html', 'how-it-works.html', 'fees.html', 'results.html', 'market.html', 'agency.html',
+    'bidder-code.html', 'disclosures.html', 'acceptable-use.html', 'client-money.html',
   ];
   for (const page of pages) {
     assert.equal((await fetch(`${WEB}/${page}`)).status, 200, `${page} loads`);

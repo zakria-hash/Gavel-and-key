@@ -11,8 +11,9 @@ const prisma = new PrismaClient();
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 async function main(): Promise<void> {
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('Refusing to seed when NODE_ENV=production. Demo seed data only.');
+  // Demo seed data only. On a public demo host, set ALLOW_DEMO_SEED=1 on purpose.
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED !== '1') {
+    throw new Error('Refusing to seed when NODE_ENV=production (set ALLOW_DEMO_SEED=1 for a demo host).');
   }
   const adminEmail = (process.env.ADMIN_EMAIL || 'admin@example.com').toLowerCase();
   const adminPassword = process.env.ADMIN_PASSWORD || 'demo-admin-pass-2026';
@@ -61,6 +62,7 @@ async function main(): Promise<void> {
     guidePence: number;
     startPence: number;
     reservePence: number;
+    buyNowPence?: number;
     stepPence: number;
     lotNumber: number;
     startAt: Date;
@@ -144,7 +146,7 @@ async function main(): Promise<void> {
       description:
         'A honey-stone cottage at the end of a quiet lane, with a large garden, old orchard and a converted stone barn. Recently re-roofed and ready to move into. ' + demoNote,
       addressLine1: 'Orchard Cottage, Church Street', town: 'Chipping Campden', postcode: 'GL55 6AN', propertyType: 'HOUSE', bedrooms: 4, tenure: 'FREEHOLD', epc: 'E',
-      guidePence: 79_500_000, startPence: 75_000_000, reservePence: 77_500_000, stepPence: 1_000_000, lotNumber: 2,
+      guidePence: 79_500_000, startPence: 75_000_000, reservePence: 77_500_000, buyNowPence: 83_000_000, stepPence: 1_000_000, lotNumber: 2,
       startAt: at(-hours(6)), endAt: at(days(2)), auctionStatus: 'LIVE', bids: [],
       images: ['/img/cottage.jpg'],
     },
@@ -166,7 +168,7 @@ async function main(): Promise<void> {
       description:
         'A Georgian terraced house of Bath stone, a short walk from the city centre. Three floors, period fireplaces and a courtyard garden to the rear. ' + demoNote,
       addressLine1: '14 Marlborough Terrace', town: 'Bath', postcode: 'BA1 2AA', propertyType: 'HOUSE', bedrooms: 3, tenure: 'FREEHOLD', epc: 'D',
-      guidePence: 67_500_000, startPence: 62_500_000, reservePence: 65_000_000, stepPence: 1_000_000, lotNumber: 4,
+      guidePence: 67_500_000, startPence: 62_500_000, reservePence: 65_000_000, buyNowPence: 70_000_000, stepPence: 1_000_000, lotNumber: 4,
       startAt: at(-hours(8)), endAt: at(days(3)), auctionStatus: 'LIVE',
       bids: [{ bidderId: ID(6), amountPence: 65_500_000, at: at(-hours(2)) }],
       winnerId: ID(6),
@@ -217,7 +219,7 @@ async function main(): Promise<void> {
       description:
         'A two-bedroom maisonette in a Georgian terrace of Bath stone, with a large sitting room and two fireplaces. A short walk to the city centre. ' + demoNote,
       addressLine1: 'Maisonette, 7 Great Pulteney Street', town: 'Bath', postcode: 'BA2 4AA', propertyType: 'FLAT', bedrooms: 2, tenure: 'LEASEHOLD', epc: 'D',
-      guidePence: 42_500_000, startPence: 39_500_000, reservePence: 41_000_000, stepPence: 500_000, lotNumber: 8,
+      guidePence: 42_500_000, startPence: 39_500_000, reservePence: 41_000_000, buyNowPence: 44_500_000, stepPence: 500_000, lotNumber: 8,
       startAt: at(-hours(20)), endAt: at(days(2) + hours(8)), auctionStatus: 'LIVE', bids: [],
       images: ['/img/victorian-living.jpg'],
     },
@@ -254,7 +256,7 @@ async function main(): Promise<void> {
       description:
         'A one-bedroom studio apartment with a separate sleeping area and fitted storage, on the 9th floor of a modern block. Ideal for a first home or letting. ' + demoNote,
       addressLine1: 'Studio 904, 5 Pan Peninsula Square', town: 'London', postcode: 'E14 9HD', propertyType: 'FLAT', bedrooms: 1, tenure: 'LEASEHOLD', epc: 'B',
-      guidePence: 36_500_000, startPence: 34_500_000, reservePence: 35_500_000, stepPence: 250_000, lotNumber: 11,
+      guidePence: 36_500_000, startPence: 34_500_000, reservePence: 35_500_000, buyNowPence: 38_000_000, stepPence: 250_000, lotNumber: 11,
       startAt: at(-hours(22)), endAt: at(days(4)), auctionStatus: 'LIVE', bids: [],
       images: ['/img/penthouse-bedroom.jpg'],
     },
@@ -288,7 +290,7 @@ async function main(): Promise<void> {
       description:
         'A stone barn converted into a three-bedroom house, with a double-height sitting room and doors onto the old orchard. Quiet edge-of-village setting. ' + demoNote,
       addressLine1: 'Orchard Barn, Broad Campden', town: 'Chipping Campden', postcode: 'GL55 6AB', propertyType: 'HOUSE', bedrooms: 3, tenure: 'FREEHOLD', epc: 'D',
-      guidePence: 62_500_000, startPence: 57_500_000, reservePence: 60_000_000, stepPence: 500_000, lotNumber: 14,
+      guidePence: 62_500_000, startPence: 57_500_000, reservePence: 60_000_000, buyNowPence: 66_000_000, stepPence: 500_000, lotNumber: 14,
       startAt: at(-days(3)), endAt: at(days(5)), auctionStatus: 'LIVE', bids: [],
       images: ['/img/cottage-living.jpg'],
     },
@@ -344,7 +346,7 @@ async function main(): Promise<void> {
       description:
         'A three-bedroom bungalow with an open-plan kitchen and dining room, a utility room and a mature garden with a patio. Easy access to the A3. ' + demoNote,
       addressLine1: '6 Shere Road', town: 'Guildford', postcode: 'GU5 9AA', propertyType: 'BUNGALOW', bedrooms: 3, tenure: 'FREEHOLD', epc: 'C',
-      guidePence: 64_500_000, startPence: 59_500_000, reservePence: 62_000_000, stepPence: 500_000, lotNumber: 19,
+      guidePence: 64_500_000, startPence: 59_500_000, reservePence: 62_000_000, buyNowPence: 68_000_000, stepPence: 500_000, lotNumber: 19,
       startAt: at(-days(3)), endAt: at(days(6) + hours(5)), auctionStatus: 'LIVE', bids: [],
       images: ['/img/family-kitchen.jpg'],
     },
@@ -400,7 +402,7 @@ async function main(): Promise<void> {
       description:
         'A three-bedroom mews house in a gated courtyard a short walk from the river, with a private patio, a study and an integral garage. Offered with no onward chain. ' + demoNote,
       addressLine1: '2 Riverside Mews', town: 'Kingston upon Thames', postcode: 'KT1 1AA', propertyType: 'HOUSE', bedrooms: 3, tenure: 'FREEHOLD', epc: 'C',
-      guidePence: 72_500_000, startPence: 67_500_000, reservePence: 70_000_000, stepPence: 500_000, lotNumber: 24,
+      guidePence: 72_500_000, startPence: 67_500_000, reservePence: 70_000_000, buyNowPence: 76_000_000, stepPence: 500_000, lotNumber: 24,
       startAt: at(days(2) + hours(3)), endAt: at(days(5) + hours(3)), auctionStatus: 'SCHEDULED', bids: [],
       images: ['/sample-property.svg'],
     },
@@ -445,6 +447,7 @@ async function main(): Promise<void> {
       contactRole: contact.role,
       guidePricePence: BigInt(l.guidePence),
       estimatedRentPence: facts.rentPence == null ? null : BigInt(facts.rentPence),
+      buyNowPence: l.buyNowPence == null ? null : BigInt(l.buyNowPence),
       startingBidPence: BigInt(l.startPence),
       reservePricePence: BigInt(l.reservePence),
       bidStepPence: BigInt(l.stepPence),

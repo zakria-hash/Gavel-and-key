@@ -1,6 +1,7 @@
 import type {
   AuctionDto,
   BidDto,
+  PackDocument,
   PaymentDto,
   PublicListingDto,
   SellerListingDto,
@@ -55,6 +56,22 @@ export function toAuctionDtoWithLot(a: Auction, lotNumber: number, now: Date): A
 type ListingWithImages = Listing & { images: ListingImage[] };
 type ListingFull = ListingWithImages & { auction: Auction | null };
 
+/** Keep only well-formed { name, url } entries from the stored JSON. */
+export function parsePackDocuments(value: unknown): PackDocument[] {
+  if (!Array.isArray(value)) return [];
+  const out: PackDocument[] = [];
+  for (const item of value) {
+    if (item && typeof item === 'object') {
+      const name = (item as { name?: unknown }).name;
+      const url = (item as { url?: unknown }).url;
+      if (typeof name === 'string' && typeof url === 'string' && name.trim() && url.trim()) {
+        out.push({ name: name.slice(0, 120), url: url.slice(0, 2048) });
+      }
+    }
+  }
+  return out;
+}
+
 export function toSellerListingDto(l: ListingFull, now: Date): SellerListingDto {
   return {
     id: l.id,
@@ -77,6 +94,8 @@ export function toSellerListingDto(l: ListingFull, now: Date): SellerListingDto 
     importantNotice: l.importantNotice,
     guidePricePence: Number(l.guidePricePence),
     estimatedRentPence: l.estimatedRentPence == null ? null : Number(l.estimatedRentPence),
+    buyNowPence: l.buyNowPence == null ? null : Number(l.buyNowPence),
+    packDocuments: parsePackDocuments(l.packDocuments),
     startingBidPence: Number(l.startingBidPence),
     reservePricePence: Number(l.reservePricePence),
     bidStepPence: Number(l.bidStepPence),
@@ -144,6 +163,8 @@ export function toPublicListingDto(
     contactRole: l.contactRole,
     guidePricePence: Number(l.guidePricePence),
     estimatedRentPence: l.estimatedRentPence == null ? null : Number(l.estimatedRentPence),
+    buyNowPence: l.buyNowPence == null ? null : Number(l.buyNowPence),
+    packDocuments: parsePackDocuments(l.packDocuments),
     startingBidPence: Number(l.startingBidPence),
     feePence: reservationFeePence(Number(auction.currentBidPence ?? l.startingBidPence)),
     status,

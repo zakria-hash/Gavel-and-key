@@ -7,6 +7,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { BidsController, MeController } from './bids.controller';
 import { BidsService } from './bids.service';
+import { EmailService } from './email.service';
 import {
   AdminEnquiriesController,
   EnquiriesController,
@@ -19,6 +20,7 @@ import { PublicListingsController, SellerListingsController } from './listings.c
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
 import { PrismaService } from './prisma.service';
+import { UploadsController } from './uploads.controller';
 
 @Controller('health')
 export class HealthController {
@@ -51,11 +53,13 @@ export class TimeController {
     MeEngagementController,
     EnquiriesController,
     AdminEnquiriesController,
+    UploadsController,
   ],
   providers: [
     PrismaService,
     AuthService,
     AuditService,
+    EmailService,
     AuctionsService,
     ListingsService,
     BidsService,

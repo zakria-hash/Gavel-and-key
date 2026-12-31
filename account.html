@@ -18,7 +18,7 @@
     <div class="wrap">
       <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span>Your account</span></nav>
       <h1>Log in or register</h1>
-      <p>Register to bid or to sell. Your account is real: log in again tomorrow and your session will be kept.</p>
+      <p>Register to bid or to sell. Your session is kept for 7 days. Forgot your password? Use the link under the log-in button.</p>
     </div>
   </section>
 
@@ -31,6 +31,7 @@
           <div class="field"><label for="login-password">Password</label><input id="login-password" name="password" type="password" autocomplete="current-password"></div>
           <button class="btn btn-ink btn-block" type="submit">Log in</button>
           <p class="msg" id="login-msg" role="alert"></p>
+          <p class="note mt-3"><button type="button" class="link-btn" id="forgot-btn">Forgot your password?</button></p>
         </form>
 
         <form class="panel" id="register-form" novalidate>
@@ -60,6 +61,33 @@
           <button class="btn btn-gold btn-block" type="submit">Register</button>
           <p class="msg" id="register-msg" role="alert"></p>
           <p class="note">Estate agent or agency? <a class="link-gold" href="agency.html">Use the agency portal</a>.</p>
+        </form>
+      </div>
+
+      <div class="panel mt-3" id="pw-panel" hidden>
+        <h3>Reset your password</h3>
+        <form id="forgot-form" novalidate>
+          <div class="field"><label for="forgot-email">Email</label><input id="forgot-email" name="email" type="email" autocomplete="email"><span class="note">We send a reset link that works once and expires in 1 hour.</span></div>
+          <button class="btn btn-ink" type="submit">Send reset link</button>
+          <p class="msg" id="forgot-msg" role="alert"></p>
+        </form>
+        <form id="reset-form" hidden novalidate>
+          <p class="note">Choose a new password for your account. Old sessions are signed out.</p>
+          <div class="row2">
+            <div class="field">
+              <label for="reset-password">New password</label><input id="reset-password" name="password" type="password" autocomplete="new-password">
+              <ul class="pw-rules" id="reset-pw-rules" aria-live="polite">
+                <li data-rule="length">At least 8 characters</li>
+                <li data-rule="lower">One lowercase letter (a–z)</li>
+                <li data-rule="upper">One uppercase letter (A–Z)</li>
+                <li data-rule="number">One number (0–9)</li>
+                <li data-rule="special">One special character (for example ! @ # $ %)</li>
+              </ul>
+            </div>
+            <div class="field"><label for="reset-confirm">Repeat new password</label><input id="reset-confirm" name="confirm" type="password" autocomplete="new-password"></div>
+          </div>
+          <button class="btn btn-gold" type="submit">Set new password</button>
+          <p class="msg" id="reset-msg" role="alert"></p>
         </form>
       </div>
     </div>

@@ -19,7 +19,15 @@ import { DomainError } from './common/errors';
 import { parseWith } from './common/http';
 import { toAuctionDtoWithLot } from './common/dto';
 import { AuditService } from './audit.service';
+import { EmailService } from './email.service';
 import { PrismaService } from './prisma.service';
+
+interface OutbidNotice {
+  bidderId: string;
+  title: string;
+  listingId: string;
+  amountPence: number;
+}
 
 export interface PlaceBidResult {
   bid: BidDto;
@@ -53,6 +61,8 @@ interface LockedAuctionBidRow {
   seller_id: string;
   lot_number: number;
   listing_id: string;
+  listing_title: string;
+  buy_now_pence: bigint | null;
 }
 
 function toAutoBidDto(a: AutoBid): AutoBidDto {
@@ -69,7 +79,22 @@ export class BidsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly email: EmailService,
   ) {}
+
+  private async emailOutbid(notice: OutbidNotice, webUrl: string): Promise<void> {
+    const bidder = await this.prisma.user.findUnique({
+      where: { id: notice.bidderId },
+      select: { email: true, fullName: true },
+    });
+    if (!bidder) return;
+    await this.email.send(
+      bidder.email,
+      `You have been outbid: ${notice.title}`,
+      `Hello ${bidder.fullName},\n\nThe highest bid on ${notice.title} is now ${formatMoneyPence(notice.amountPence)}. Bid again before the auction closes:\n${webUrl}/property.html?lot=${notice.listingId}\n\nGavel & Key (demo)`,
+      'OUTBID',
+    );
+  }
 
   /** Bidding needs an approved (demo) bidder registration for the lot. */
   private async requireRegistration(
@@ -98,7 +123,8 @@ export class BidsService {
     const rows = await tx.$queryRaw<LockedAuctionBidRow[]>`
       SELECT a.id, a.status::text AS status, a.start_at, a.end_at, a.extension_count,
              a.starting_bid_pence, a.bid_step_pence, a.reserve_price_pence,
-             a.current_bid_pence, a.current_winner_id, l.seller_id, l.lot_number, l.id AS listing_id
+             a.current_bid_pence, a.current_winner_id, l.seller_id, l.lot_number, l.id AS listing_id,
+             l.title AS listing_title, l.buy_now_pence
       FROM auctions a JOIN listings l ON l.id = a.listing_id
       WHERE a.id = ${auctionId}
       FOR UPDATE OF a`;
@@ -125,8 +151,9 @@ export class BidsService {
   async placeBid(userId: string, auctionId: string, body: unknown): Promise<PlaceBidResult> {
     const { amountPence } = parseWith(placeBidSchema, body);
     const now = new Date();
+    const outbidNotices: OutbidNotice[] = [];
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const row = await this.lockAuction(tx, auctionId);
       if (row.status === 'ENDED_SOLD' || row.status === 'ENDED_UNSOLD') {
         throw new DomainError('AUCTION_ENDED', 409, 'This auction has ended.');
@@ -230,6 +257,14 @@ export class BidsService {
         details: { amountPence, extended: extension != null, answeredByAutoBid: steps.length > 0 },
       });
 
+      if (leaderId === userId && row.current_winner_id && row.current_winner_id !== userId) {
+        outbidNotices.push({
+          bidderId: row.current_winner_id,
+          title: row.listing_title,
+          listingId: row.listing_id,
+          amountPence: leaderAmount,
+        });
+      }
       const user = await tx.user.findUnique({ where: { id: userId }, select: { fullName: true } });
       const leading = leaderId === userId;
       const dto: BidDto = {
@@ -248,6 +283,9 @@ export class BidsService {
         outbidByAutoBid: steps.length > 0 && !leading,
       };
     });
+    const webUrl = process.env.WEB_URL ?? 'http://127.0.0.1:3000';
+    for (const notice of outbidNotices) await this.emailOutbid(notice, webUrl);
+    return result;
   }
 
   /**
@@ -257,8 +295,9 @@ export class BidsService {
   async setAutoBid(userId: string, auctionId: string, body: unknown): Promise<AutoBidResult> {
     const { maxAmountPence } = parseWith(autoBidSchema, body);
     const now = new Date();
+    const outbidNotices: OutbidNotice[] = [];
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const row = await this.lockAuction(tx, auctionId);
       if (row.status === 'ENDED_SOLD' || row.status === 'ENDED_UNSOLD') {
         throw new DomainError('AUCTION_ENDED', 409, 'This auction has ended.');
@@ -399,6 +438,14 @@ export class BidsService {
           })
         : await tx.auction.findUniqueOrThrow({ where: { id: auctionId } });
 
+      if (placedBid && row.current_winner_id && finalLeaderId !== row.current_winner_id) {
+        outbidNotices.push({
+          bidderId: row.current_winner_id,
+          title: row.listing_title,
+          listingId: row.listing_id,
+          amountPence: finalAmount,
+        });
+      }
       return {
         autoBid: toAutoBidDto(autoBidRow),
         leading: finalLeaderId === userId,
@@ -408,6 +455,110 @@ export class BidsService {
         auction: toAuctionDtoWithLot(updated, row.lot_number, now),
       };
     });
+    const webUrl = process.env.WEB_URL ?? 'http://127.0.0.1:3000';
+    for (const notice of outbidNotices) await this.emailOutbid(notice, webUrl);
+    return result;
+  }
+
+  /**
+   * Buy It Now: a registered bidder takes a live lot at the fixed price before any bid is placed.
+   * The lot ends sold to that buyer straight away; the example reservation fee is then due.
+   */
+  async buyNow(userId: string, auctionId: string): Promise<{ bid: BidDto; auction: AuctionDto; listingId: string }> {
+    const now = new Date();
+    const result = await this.prisma.$transaction(async (tx) => {
+      const row = await this.lockAuction(tx, auctionId);
+      if (row.status === 'ENDED_SOLD' || row.status === 'ENDED_UNSOLD') {
+        throw new DomainError('AUCTION_ENDED', 409, 'This auction has ended.');
+      }
+      if (now.getTime() >= row.end_at.getTime()) {
+        throw new DomainError('AUCTION_ENDED', 409, 'This auction has ended.');
+      }
+      if (row.seller_id === userId) {
+        throw new DomainError('SELLER_CANNOT_BID', 403, 'You cannot buy your own listing.');
+      }
+      await this.requireRegistration(tx, userId, row.listing_id);
+      const isLive = row.status === 'LIVE' || (row.status === 'SCHEDULED' && now.getTime() >= row.start_at.getTime());
+      if (!isLive) {
+        throw new DomainError('AUCTION_NOT_LIVE', 409, 'This auction has not started yet.');
+      }
+      if (row.buy_now_pence == null) {
+        throw new DomainError('BUY_NOW_UNAVAILABLE', 409, 'Buy It Now is not offered on this lot.');
+      }
+      const existingBids = await tx.bid.count({ where: { auctionId } });
+      if (row.current_bid_pence != null || existingBids > 0) {
+        throw new DomainError(
+          'BUY_NOW_CLOSED',
+          409,
+          'Bidding has started on this lot, so Buy It Now is closed. Place a bid instead.',
+        );
+      }
+      const price = Number(row.buy_now_pence);
+      const bid = await tx.bid.create({
+        data: { auctionId, bidderId: userId, amountPence: BigInt(price), status: 'LEADING' },
+      });
+      const updated = await tx.auction.update({
+        where: { id: auctionId },
+        data: {
+          status: 'ENDED_SOLD',
+          endedAt: now,
+          currentWinnerId: userId,
+          currentBidPence: BigInt(price),
+          reserveMet: true,
+        },
+      });
+      await this.audit.write(tx, {
+        actorId: userId,
+        action: 'auction.bought_now',
+        entityType: 'auction',
+        entityId: auctionId,
+        details: { amountPence: price, listingId: row.listing_id },
+      });
+      const user = await tx.user.findUnique({ where: { id: userId }, select: { fullName: true } });
+      return {
+        bid: {
+          id: bid.id,
+          amountPence: price,
+          status: 'LEADING' as const,
+          bidderName: user?.fullName ?? 'Bidder',
+          createdAt: bid.createdAt.toISOString(),
+        },
+        auction: toAuctionDtoWithLot(updated, row.lot_number, now),
+        listingId: row.listing_id,
+        title: row.listing_title,
+        lotNumber: row.lot_number,
+      };
+    });
+    await this.emailAuctionWon({
+      winnerId: userId,
+      amountPence: result.bid.amountPence,
+      title: result.title,
+      listingId: result.listingId,
+      lotNumber: result.lotNumber,
+    });
+    return { bid: result.bid, auction: result.auction, listingId: result.listingId };
+  }
+
+  /** Winner email after a Buy It Now purchase (same wording as an auction win). */
+  private async emailAuctionWon(info: {
+    winnerId: string;
+    amountPence: number;
+    title: string;
+    listingId: string;
+    lotNumber: number | null;
+  }): Promise<void> {
+    const winner = await this.prisma.user.findUnique({
+      where: { id: info.winnerId },
+      select: { email: true, fullName: true },
+    });
+    if (!winner) return;
+    const webUrl = process.env.WEB_URL ?? 'http://127.0.0.1:3000';
+    await this.email.send(
+      winner.email,
+      `You bought it now: ${info.title}`,
+      `Hello ${winner.fullName},\n\nYou bought ${info.title}${info.lotNumber ? ` (Lot ${info.lotNumber})` : ''} at ${formatMoneyPence(info.amountPence)}.\n\nPay the buyer reservation fee (example) within 24 hours from your account:\n${webUrl}/account.html\n\nGavel & Key (demo)`,
+      'AUCTION_WON',
+    );
   }
 
   async cancelAutoBid(userId: string, auctionId: string): Promise<{ ok: boolean }> {

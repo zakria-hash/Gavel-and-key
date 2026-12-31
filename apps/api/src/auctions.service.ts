@@ -1,12 +1,17 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { formatMoneyPence } from '@auction/contracts';
 import { DomainError } from './common/errors';
 import { AuditService } from './audit.service';
+import { EmailService } from './email.service';
 import { PrismaService } from './prisma.service';
 
 interface LockedAuctionRow {
   id: string;
   status: string;
   reserve_price_pence: bigint;
+  title: string;
+  listing_id: string;
+  lot_number: number | null;
 }
 
 @Injectable()
@@ -18,6 +23,7 @@ export class AuctionsService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly email: EmailService,
   ) {}
 
   onModuleInit(): void {
@@ -83,10 +89,13 @@ export class AuctionsService implements OnModuleInit, OnModuleDestroy {
 
   /** End a live auction exactly once, under the same row lock used for bidding. */
   async finalise(auctionId: string, now = new Date()): Promise<void> {
+    let soldInfo: { winnerId: string; amountPence: number; title: string; listingId: string; lotNumber: number | null } | null = null;
     await this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<LockedAuctionRow[]>`
-        SELECT id, status::text AS status, reserve_price_pence
-        FROM auctions WHERE id = ${auctionId} FOR UPDATE`;
+        SELECT a.id, a.status::text AS status, a.reserve_price_pence,
+               l.title, l.id AS listing_id, l.lot_number
+        FROM auctions a JOIN listings l ON l.id = a.listing_id
+        WHERE a.id = ${auctionId} FOR UPDATE OF a`;
       const row = rows[0];
       if (!row) return;
       // A scheduled auction whose end time has also passed is treated as live first.
@@ -123,7 +132,30 @@ export class AuctionsService implements OnModuleInit, OnModuleDestroy {
         entityId: auctionId,
         details: { winningBidPence: highest ? Number(highest.amountPence) : null },
       });
+      if (sold && highest) {
+        soldInfo = {
+          winnerId: highest.bidderId,
+          amountPence: Number(highest.amountPence),
+          title: row.title,
+          listingId: row.listing_id,
+          lotNumber: row.lot_number,
+        };
+      }
     });
+    if (soldInfo) await this.emailAuctionWon(soldInfo);
+  }
+
+  /** Tell the winner by email (stored in the demo outbox, sent if a provider key is set). */
+  async emailAuctionWon(info: { winnerId: string; amountPence: number; title: string; listingId: string; lotNumber: number | null }): Promise<void> {
+    const winner = await this.prisma.user.findUnique({ where: { id: info.winnerId }, select: { email: true, fullName: true } });
+    if (!winner) return;
+    const webUrl = process.env.WEB_URL ?? 'http://127.0.0.1:3000';
+    await this.email.send(
+      winner.email,
+      `You won: ${info.title}`,
+      `Hello ${winner.fullName},\n\nCongratulations. You are the winning bidder for ${info.title}${info.lotNumber ? ` (Lot ${info.lotNumber})` : ''} at ${formatMoneyPence(info.amountPence)}.\n\nPay the buyer reservation fee (example) within 24 hours from your account:\n${webUrl}/account.html\n\nGavel & Key (demo)`,
+      'AUCTION_WON',
+    );
   }
 
   /** Admin approve: lock listing, create auction with next lot number, audit. */

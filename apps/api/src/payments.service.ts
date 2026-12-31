@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import Stripe from 'stripe';
 import {
+  formatMoneyPence,
   PAYMENT_WINDOW_MS,
   reservationFeePence,
   type PaymentDto,
@@ -10,6 +11,7 @@ import type { Payment } from '@prisma/client';
 import { DomainError } from './common/errors';
 import { toPaymentDto } from './common/dto';
 import { AuditService } from './audit.service';
+import { EmailService } from './email.service';
 import { PrismaService } from './prisma.service';
 
 @Injectable()
@@ -23,6 +25,7 @@ export class PaymentsService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly email: EmailService,
   ) {
     const key = process.env.STRIPE_SECRET_KEY?.trim() || '';
     if (key && !key.startsWith('sk_test_')) {
@@ -152,7 +155,7 @@ export class PaymentsService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async markPaid(paymentId: string, paymentIntentId: string | null): Promise<boolean> {
-    return this.prisma.$transaction(async (tx) => {
+    const paid = await this.prisma.$transaction(async (tx) => {
       const res = await tx.payment.updateMany({
         where: { id: paymentId, status: 'PENDING' },
         data: {
@@ -170,6 +173,25 @@ export class PaymentsService implements OnModuleInit, OnModuleDestroy {
       });
       return true;
     });
+    if (paid) {
+      const row = await this.prisma.payment.findUnique({
+        where: { id: paymentId },
+        include: {
+          buyer: { select: { email: true, fullName: true } },
+          auction: { select: { listing: { select: { title: true } } } },
+        },
+      });
+      if (row) {
+        const title = row.auction.listing.title;
+        await this.email.send(
+          row.buyer.email,
+          `Receipt: buyer reservation fee paid — ${title}`,
+          `Hello ${row.buyer.fullName},\n\nWe have received your buyer reservation fee (example) of ${formatMoneyPence(Number(row.amountPence))} for ${title}.\n\nThis is a demo receipt. No real money was taken.\n\nGavel & Key (demo)`,
+          'RECEIPT',
+        );
+      }
+    }
+    return paid;
   }
 
   async markPaidBySession(
@@ -218,7 +240,8 @@ export class PaymentsService implements OnModuleInit, OnModuleDestroy {
     if (this.stripe) {
       throw new DomainError('DEMO_CHECKOUT_DISABLED', 403, 'Demo checkout is disabled when Stripe is configured.');
     }
-    if (process.env.NODE_ENV === 'production') {
+    // Demo checkout is off in production unless the host explicitly opts in (ALLOW_DEMO_CHECKOUT=1).
+    if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_CHECKOUT !== '1') {
       throw new DomainError('NOT_FOUND', 404, 'Not found.');
     }
     const payment = await this.prisma.payment.findUnique({ where: { id: paymentId } });

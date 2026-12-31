@@ -168,6 +168,41 @@ async function api(path, options = {}) {
   return data;
 }
 
+// Some browsers leave file.type empty. Guess the type from the file name so the API can read the body.
+function uploadMime(file) {
+  if (file.type) return file.type;
+  const name = String(file.name || '').toLowerCase();
+  if (name.endsWith('.png')) return 'image/png';
+  if (name.endsWith('.webp')) return 'image/webp';
+  if (name.endsWith('.pdf')) return 'application/pdf';
+  if (name.endsWith('.jpg') || name.endsWith('.jpeg')) return 'image/jpeg';
+  return 'application/octet-stream';
+}
+
+// Upload one photo or PDF. Sends the file as the raw request body with its real file type.
+async function uploadFile(file, kind) {
+  let res;
+  try {
+    res = await fetch('/api/v1/uploads?kind=' + encodeURIComponent(kind), {
+      method: 'POST',
+      headers: { 'Content-Type': uploadMime(file), 'X-File-Name': encodeURIComponent(file.name) },
+      body: file,
+      credentials: 'same-origin',
+    });
+  } catch (e) {
+    throw new Error('Could not reach the server to upload the file.');
+  }
+  const text = await res.text();
+  let data = null;
+  if (text) { try { data = JSON.parse(text); } catch (e) { data = null; } }
+  if (!res.ok) {
+    const err = new Error((data && data.error && data.error.message) || 'Upload failed.');
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
 async function currentUser() {
   try {
     const data = await api('/auth/me');
@@ -206,6 +241,8 @@ function lotVM(d) {
     address: [d.addressLine1, d.town, d.postcode].filter(Boolean).join(', '),
     price: d.guidePricePence,
     rent: d.estimatedRentPence == null ? null : d.estimatedRentPence,
+    buyNow: d.buyNowPence == null ? null : d.buyNowPence,
+    packDocs: Array.isArray(d.packDocuments) ? d.packDocuments : [],
     starting: d.startingBidPence,
     current: a.currentBidPence == null ? null : a.currentBidPence,
     minimum: a.minimumBidPence,
@@ -303,7 +340,7 @@ function layout() {
         </ul></div>
       </div>
       <div class="foot-legal">
-        <a href="terms.html">Terms of sale</a><a href="privacy.html">Privacy</a><a href="complaints.html">Complaints</a><a href="cookies.html">Cookies</a><a href="contact.html#fraud">Fraud warning</a>
+        <a href="bidder-code.html">Bidder code of conduct</a><a href="terms.html">Terms of sale</a><a href="privacy.html">Privacy</a><a href="complaints.html">Complaints</a><a href="cookies.html">Cookies</a><a href="disclosures.html">Required disclosures</a><a href="acceptable-use.html">Acceptable use</a><a href="client-money.html">Client money protection</a><a href="contact.html#fraud">Fraud warning</a>
       </div>
       <div class="foot-bottom">
         <span>© 2026 Gavel &amp; Key Property Auction House (demo).</span>
@@ -858,10 +895,20 @@ async function renderLot() {
       <p class="map-link">${esc(lot.address)}. <a class="link-gold" href="https://www.openstreetmap.org/search?query=${encodeURIComponent(lot.address)}" target="_blank" rel="noopener">Open map on OpenStreetMap (new tab)</a></p>
     </div>`;
 
-  const docsHTML = PACK_DOCS.map(
-    (doc, i) =>
-      `<li><span><b>${esc(doc.title)}</b>${issuedLabel ? `<br><span class="doc-updated">Sample · updated ${esc(issuedLabel)}</span>` : ''}</span><button type="button" class="btn btn-ghost btn-sm" data-doc="${i}">Preview</button></li>`,
-  ).join('');
+  const docsHTML = lot.packDocs.length
+    ? lot.packDocs
+        .map(
+          (doc) =>
+            `<li><span><b>${esc(doc.name)}</b><br><span class="doc-updated">Uploaded by the seller · demo document</span></span><a class="btn btn-ghost btn-sm" href="${esc(doc.url)}" target="_blank" rel="noopener">Open PDF</a></li>`,
+        )
+        .join('')
+    : PACK_DOCS.map(
+        (doc, i) =>
+          `<li><span><b>${esc(doc.title)}</b>${issuedLabel ? `<br><span class="doc-updated">Sample · updated ${esc(issuedLabel)}</span>` : ''}</span><button type="button" class="btn btn-ghost btn-sm" data-doc="${i}">Preview</button></li>`,
+      ).join('');
+  const packNote = lot.packDocs.length
+    ? 'The documents below were uploaded by the seller for this demo. They are sample files, not real legal documents.'
+    : 'The documents below are samples for this demo. They are not real legal documents and cannot be relied on.';
 
   const contactHTML =
     lot.contactName || lot.contactRole
@@ -909,6 +956,7 @@ async function renderLot() {
             <button class="btn btn-gold btn-block" type="submit">Place bid</button>
             <p class="msg" id="bid-msg" role="alert"></p>
           </form>
+          ${live && lot.buyNow != null && lot.current == null ? `<button type="button" class="btn btn-ink btn-block buy-now-btn" id="buy-now-btn">Buy it now for ${money(lot.buyNow)}</button><p class="hint">Buy It Now takes the lot at this fixed price. It closes when the first bid is placed.</p>` : ''}
           <p class="hint" id="min-note"></p>
           <div class="fee-note" id="buyer-fees" hidden></div>
           ${autoBoxHTML}
@@ -1019,7 +1067,7 @@ async function renderLot() {
 
       <div class="lot-section" id="pack">
         <h2>Buyer Information Pack</h2>
-        <p class="note">Read this before you bid. ${issuedLabel ? 'Sample pack issued ' + esc(issuedLabel) + '. ' : ''}The documents below are samples for this demo. They are not real legal documents and cannot be relied on.</p>
+        <p class="note">Read this before you bid. ${issuedLabel ? 'Sample pack issued ' + esc(issuedLabel) + '. ' : ''}${esc(packNote)}</p>
         ${addendumHTML}
         ${noticeHTML}
         <ul class="docs">${docsHTML}</ul>
@@ -1054,6 +1102,7 @@ async function renderLot() {
       ${closingNote}
       <dl class="bid-prices">
         <div><dt>Guide price</dt><dd>${money(lot.price)}</dd></div>
+        ${lot.buyNow != null && (live || upcoming) ? `<div><dt>Buy It Now</dt><dd>${money(lot.buyNow)}</dd></div>` : ''}
         <div class="bid-current"><dt>Current bid</dt><dd id="current-bid">${lot.current == null ? 'No bids yet' : money(lot.current)}</dd></div>
       </dl>
       <p class="bid-meta"><span id="bid-count">${lot.bids.length}</span> bid${lot.bids.length === 1 ? '' : 's'} so far</p>
@@ -1167,6 +1216,8 @@ async function renderLot() {
   function drawState() {
     if (currentEl) currentEl.textContent = lot.current == null ? 'No bids yet' : money(lot.current);
     if (countEl) countEl.textContent = lot.bids.length;
+    const bn = document.getElementById('buy-now-btn');
+    if (bn && lot.current != null) bn.hidden = true;
     if (minEl) minEl.textContent = 'Next bid must be at least ' + money(lot.minimum) + '. Bid step ' + money(lot.step) + '.';
     if (input) input.placeholder = 'At least ' + money(lot.minimum);
     if (timerEl) {
@@ -1226,6 +1277,28 @@ async function renderLot() {
   if (icsBtn) icsBtn.addEventListener('click', () => downloadIcs(lot));
 
   drawState();
+
+  // Buy It Now: fixed price take-it option, open until the first bid.
+  const buyNowBtn = document.getElementById('buy-now-btn');
+  if (buyNowBtn) {
+    buyNowBtn.addEventListener('click', async () => {
+      const fee = reservationFee(lot.buyNow);
+      const ok = window.confirm(
+        'Buy it now for ' + money(lot.buyNow) + '?\n\nThis ends the auction straight away with you as the winning bidder.\n\nBuyer reservation fee (example): ' + money(fee) + '\nTotal if you win: ' + money(lot.buyNow + fee),
+      );
+      if (!ok) return;
+      buyNowBtn.disabled = true;
+      try {
+        await api('/auctions/' + encodeURIComponent(lot.auctionId) + '/buy-now', { method: 'POST' });
+        window.alert('You bought it now. Pay the reservation fee from your account.');
+        location.href = 'account.html';
+      } catch (err) {
+        window.alert(err.message);
+        buyNowBtn.disabled = false;
+        await refresh();
+      }
+    });
+  }
 
   if (!(live && isBuyer)) {
     if (live) setInterval(refresh, 15000);
@@ -1770,6 +1843,80 @@ function initAccount(user) {
       show(registerMsg, false, err.message);
     }
   });
+
+  // Password reset: request a link by email, then set a new password from the link.
+  const pwPanel = document.getElementById('pw-panel');
+  const forgotBtn = document.getElementById('forgot-btn');
+  const forgotForm = document.getElementById('forgot-form');
+  const resetForm = document.getElementById('reset-form');
+  const resetToken = new URLSearchParams(location.search).get('reset') || '';
+  function openPanel(showReset) {
+    if (!pwPanel) return;
+    pwPanel.hidden = false;
+    if (forgotForm) forgotForm.hidden = showReset;
+    if (resetForm) resetForm.hidden = !showReset;
+  }
+  if (forgotBtn) {
+    forgotBtn.addEventListener('click', () => {
+      openPanel(false);
+      const f = document.getElementById('forgot-email');
+      const loginEmail = document.getElementById('login-email');
+      if (f && !f.value && loginEmail) f.value = loginEmail.value || '';
+      pwPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+  if (forgotForm) {
+    forgotForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fmsg = document.getElementById('forgot-msg');
+      const email = String(new FormData(forgotForm).get('email') || '').trim();
+      if (!isEmail(email)) {
+        show(fmsg, false, 'Enter a valid email address.');
+        return;
+      }
+      try {
+        const res = await api('/auth/forgot-password', { method: 'POST', body: { email } });
+        let html = esc('If an account exists for that email, a reset link has been sent. It expires in 1 hour.');
+        if (res && res.demoResetUrl) {
+          const u = new URL(res.demoResetUrl);
+          html +=
+            '<br><b>Demo email mode:</b> no real email was sent. <a class="link-gold" href="' +
+            esc(u.pathname + u.search + u.hash) +
+            '">Open your reset link</a>. In a live site this would arrive by email.';
+        }
+        fmsg.className = 'msg ok';
+        fmsg.innerHTML = html;
+      } catch (err) {
+        show(fmsg, false, err.message);
+      }
+    });
+  }
+  if (resetForm) {
+    wirePasswordRules(document.getElementById('reset-password'), document.getElementById('reset-pw-rules'));
+    resetForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rmsg = document.getElementById('reset-msg');
+      const d = Object.fromEntries(new FormData(resetForm));
+      const pwProblems = passwordProblems(d.password);
+      if (pwProblems.length) {
+        show(rmsg, false, 'Password must have: ' + pwProblems.join(', ').toLowerCase() + '.');
+        return;
+      }
+      if (d.password !== d.confirm) {
+        show(rmsg, false, 'The two passwords do not match.');
+        return;
+      }
+      try {
+        await api('/auth/reset-password', { method: 'POST', body: { token: resetToken, password: d.password } });
+        resetForm.reset();
+        show(rmsg, true, 'Password updated. Log in with your new password.');
+        history.replaceState(null, '', location.pathname);
+      } catch (err) {
+        show(rmsg, false, err.message);
+      }
+    });
+  }
+  if (resetToken) openPanel(true);
 }
 
 /* -------------------------------- Sell page -------------------------------- */
@@ -1785,6 +1932,61 @@ async function initSell(user) {
   const done = document.getElementById('sell-done');
   if (!form) return;
   const editId = new URLSearchParams(location.search).get('edit') || '';
+
+  // Files uploaded in this form. Photos and PDFs are stored by the API and listed by URL.
+  let uploadedPhotos = [];
+  let uploadedDocs = [];
+  const photoList = document.getElementById('photo-list');
+  const docList = document.getElementById('doc-list');
+  function drawUploads() {
+    if (photoList) {
+      photoList.innerHTML = uploadedPhotos
+        .map((p, i) => `<li><span>${esc(p.name)}</span> <button type="button" class="link-btn" data-remove-photo="${i}">Remove</button></li>`)
+        .join('');
+      photoList.querySelectorAll('[data-remove-photo]').forEach((b) =>
+        b.addEventListener('click', () => {
+          uploadedPhotos.splice(Number(b.dataset.removePhoto), 1);
+          drawUploads();
+        }),
+      );
+    }
+    if (docList) {
+      docList.innerHTML = uploadedDocs
+        .map((d, i) => `<li><span>${esc(d.name)}</span> <button type="button" class="link-btn" data-remove-doc="${i}">Remove</button></li>`)
+        .join('');
+      docList.querySelectorAll('[data-remove-doc]').forEach((b) =>
+        b.addEventListener('click', () => {
+          uploadedDocs.splice(Number(b.dataset.removeDoc), 1);
+          drawUploads();
+        }),
+      );
+    }
+  }
+  async function handleUploads(input, kind) {
+    if (!input || !input.files || !input.files.length) return;
+    const files = Array.from(input.files);
+    input.disabled = true;
+    try {
+      if (!user) throw new Error('Log in as a seller to upload files.');
+      for (const file of files) {
+        const res = await uploadFile(file, kind);
+        if (kind === 'document') uploadedDocs.push({ name: res.name, url: res.url });
+        else uploadedPhotos.push({ name: res.name, url: res.url });
+        drawUploads();
+      }
+      msg.className = 'msg ok';
+      msg.textContent = files.length + (kind === 'document' ? ' document' : ' photo') + (files.length === 1 ? '' : 's') + ' uploaded.';
+    } catch (err) {
+      show(msg, false, err.message);
+    }
+    input.value = '';
+    input.disabled = false;
+  }
+  const photoInput = document.getElementById('photo-upload');
+  const docInput = document.getElementById('doc-upload');
+  if (photoInput) photoInput.addEventListener('change', () => handleUploads(photoInput, 'image'));
+  if (docInput) docInput.addEventListener('change', () => handleUploads(docInput, 'document'));
+  drawUploads();
 
   const startEl = document.getElementById('auction-start');
   const endEl = document.getElementById('auction-end');
@@ -1821,9 +2023,14 @@ async function initSell(user) {
       set('rent', l.estimatedRentPence == null ? '' : l.estimatedRentPence / 100);
       set('starting', l.startingBidPence / 100);
       set('reserve', l.reservePricePence / 100);
+      set('buy-now', l.buyNowPence == null ? '' : l.buyNowPence / 100);
       set('step', l.bidStepPence / 100);
       set('description', l.description);
-      set('image-urls', (l.imageUrls || []).filter(u => u !== SAMPLE_IMAGE).join('\n'));
+      const allImages = (l.imageUrls || []).filter(u => u !== SAMPLE_IMAGE);
+      uploadedPhotos = allImages.filter(u => u.startsWith('/api/v1/files/')).map((u, i) => ({ name: 'Uploaded photo ' + (i + 1), url: u }));
+      uploadedDocs = (l.packDocuments || []).slice();
+      drawUploads();
+      set('image-urls', allImages.filter(u => !u.startsWith('/api/v1/files/')).join('\n'));
       set('auction-start', toLocalInput(l.auctionStartAt));
       set('auction-end', toLocalInput(l.auctionEndAt));
       const h = document.querySelector('#sell-form h3');
@@ -1856,6 +2063,10 @@ async function initSell(user) {
     if (!Number.isFinite(starting)) errors.push('Enter a valid starting bid.');
     if (!Number.isFinite(reserve)) errors.push('Enter a valid reserve price.');
     if (!Number.isFinite(step)) errors.push('Enter a valid bid step.');
+    const buyNowRaw = String(d['buy-now'] || '').trim();
+    const buyNowPence = buyNowRaw === '' ? null : toPence(buyNowRaw);
+    if (buyNowRaw !== '' && !Number.isFinite(buyNowPence)) errors.push('Enter the Buy It Now price in pounds, or leave it empty.');
+    else if (buyNowPence != null && Number.isFinite(reserve) && buyNowPence < reserve) errors.push('Buy It Now price must be at or above the reserve price.');
     if (!d['auction-start'] || !d['auction-end']) errors.push('Choose the auction start and end date and time.');
     const keyFeatures = String(d.features || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 12);
     const councilTaxBand = String(d['council-tax'] || '').trim().toUpperCase();
@@ -1870,7 +2081,9 @@ async function initSell(user) {
     if (serviceChargeRaw !== '' && !Number.isFinite(serviceChargePence)) errors.push('Enter the service charge in pounds, or leave it empty.');
     if (errors.length) { show(msg, false, errors.join(' ')); return; }
 
-    const imageUrls = String(d['image-urls'] || '').split(/\s+/).map(s => s.trim()).filter(Boolean);
+    const linkedImages = String(d['image-urls'] || '').split(/\s+/).map(s => s.trim()).filter(Boolean);
+    const imageUrls = uploadedPhotos.map(p => p.url).concat(linkedImages).slice(0, 10);
+    const packDocuments = uploadedDocs.slice(0, 10).map(doc => ({ name: doc.name, url: doc.url }));
     const payload = {
       title: String(d.title).trim(),
       description: String(d.description).trim(),
@@ -1889,12 +2102,14 @@ async function initSell(user) {
       serviceChargePence,
       guidePricePence: guide,
       estimatedRentPence,
+      buyNowPence,
       startingBidPence: starting,
       reservePricePence: reserve,
       bidStepPence: step,
       auctionStartAt: new Date(d['auction-start']).toISOString(),
       auctionEndAt: new Date(d['auction-end']).toISOString(),
       imageUrls,
+      packDocuments,
       useSampleImage: imageUrls.length === 0,
     };
 
@@ -1910,7 +2125,12 @@ async function initSell(user) {
           document.getElementById('done-title').textContent = saved.title;
           document.getElementById('done-text').textContent = 'Guide price ' + money(saved.guidePricePence) + ' · auction starts ' + dateTimeLabel(saved.auctionStartAt) + '. Track it in your account.';
         }
-        if (!editId) form.reset();
+        if (!editId) {
+          form.reset();
+          uploadedPhotos = [];
+          uploadedDocs = [];
+          drawUploads();
+        }
       } catch (subErr) {
         show(msg, false, 'Saved as a draft, but not submitted: ' + subErr.message + ' Open your account page to submit it after you fix the details.');
       }
@@ -1949,12 +2169,14 @@ async function initAdmin(user) {
     <p class="msg" id="admin-msg" role="alert"></p>
     <div id="admin-lots"><p class="note">Loading listings…</p></div>
     <div class="panel admin-gap"><h3>Viewings, valuations and messages</h3><div id="admin-enquiries"><p class="note">Loading…</p></div></div>
+    <div class="panel admin-gap"><h3>Email outbox (demo)</h3><p class="note">Password resets, outbid alerts, wins and receipts. No real email is sent unless an email provider key is set; without a key, the message is saved here.</p><div id="admin-emails"><p class="note">Loading…</p></div></div>
     <div class="panel admin-gap"><h3>Recent audit log</h3><div id="admin-audit"><p class="note">Loading…</p></div></div>`;
 
   const msg = document.getElementById('admin-msg');
   const lotsBox = document.getElementById('admin-lots');
   const enquiriesBox = document.getElementById('admin-enquiries');
   const auditBox = document.getElementById('admin-audit');
+  const emailsBox = document.getElementById('admin-emails');
   const ENQ_LABEL = { VIEWING: 'Viewing', VALUATION: 'Valuation', CONTACT: 'Message' };
 
   function drawTabs() {
@@ -2070,13 +2292,29 @@ async function initAdmin(user) {
     }));
   }
 
+  async function drawEmails() {
+    let items;
+    try {
+      items = await api('/admin/emails');
+    } catch (err) {
+      emailsBox.innerHTML = '<p class="msg error">' + esc(err.message) + '</p>';
+      return;
+    }
+    if (!items.length) { emailsBox.innerHTML = '<p class="note">No emails yet.</p>'; return; }
+    emailsBox.innerHTML = `<div class="table-wrap"><table class="tbl"><thead><tr><th>Time</th><th>To</th><th>Subject and message</th></tr></thead><tbody>${items.slice(0, 20).map(em => `<tr>
+      <td>${dateTimeLabel(em.createdAt)}</td>
+      <td>${esc(em.toEmail)}</td>
+      <td><b>${esc(em.subject)}</b><br><span class="note">${esc(em.kind)}</span><details><summary class="link-gold">Read message</summary><pre class="email-body">${esc(em.body)}</pre></details></td>
+    </tr>`).join('')}</tbody></table></div>`;
+  }
+
   box.querySelectorAll('#admin-tabs [data-tab]').forEach(b => b.addEventListener('click', () => {
     tab = b.dataset.tab;
     drawTabs();
     drawLots();
   }));
 
-  await Promise.all([drawLots(), drawEnquiries(), drawAudit()]);
+  await Promise.all([drawLots(), drawEnquiries(), drawEmails(), drawAudit()]);
 }
 
 /* ------------------------- Shared extras (full-site pass) ------------------ */

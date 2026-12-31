@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { sniffUpload } from '../src/uploads.controller';
 import {
   autoBidResponse,
   autoBidSchema,
   bidRegistrationSchema,
   enquirySchema,
   extendedEndAt,
+  forgotPasswordSchema,
+  resetPasswordSchema,
   formatMoneyPence,
   isValidBidAmount,
   listingSchema,
@@ -290,5 +293,48 @@ describe('schemas', () => {
     expect(listingSchema.safeParse({ ...validListing, imageUrls: [], useSampleImage: false }).success).toBe(false);
     expect(listingSchema.safeParse({ ...validListing, postcode: 'NOT A POSTCODE' }).success).toBe(false);
     expect(listingSchema.safeParse({ ...validListing, tenant: 'x' }).success).toBe(true); // unknown keys stripped, still valid
+  });
+
+  it('accepts uploaded photo and PDF URLs, and a Buy It Now price at or above the reserve', () => {
+    const id = 'a'.repeat(32);
+    const uploaded = {
+      ...validListing,
+      useSampleImage: false,
+      imageUrls: [`/api/v1/files/${id}.webp`],
+      packDocuments: [{ name: 'Title register.pdf', url: `/api/v1/files/${id}.pdf` }],
+      buyNowPence: 16_500_000,
+    };
+    expect(listingSchema.safeParse(uploaded).success).toBe(true);
+    // Buy It Now equal to the reserve is allowed, below it is not.
+    expect(listingSchema.safeParse({ ...validListing, buyNowPence: 15_500_000 }).success).toBe(true);
+    expect(listingSchema.safeParse({ ...validListing, buyNowPence: 15_400_000 }).success).toBe(false);
+    expect(listingSchema.safeParse({ ...validListing, buyNowPence: null }).success).toBe(true);
+    // Uploaded URLs must look like server files of the right kind.
+    expect(listingSchema.safeParse({ ...validListing, useSampleImage: false, imageUrls: ['/api/v1/files/../secret.png'] }).success).toBe(false);
+    expect(listingSchema.safeParse({ ...validListing, useSampleImage: false, imageUrls: [`/api/v1/files/${id}.pdf`] }).success).toBe(false);
+    expect(
+      listingSchema.safeParse({ ...validListing, packDocuments: [{ name: 'Bad.pdf', url: '/api/v1/files/not-a-file.pdf' }] }).success,
+    ).toBe(false);
+  });
+
+  it('sniffs uploaded files by their first bytes and rejects everything else', () => {
+    expect(sniffUpload(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]))).toEqual({ ext: 'jpg', kind: 'image', contentType: 'image/jpeg' });
+    expect(sniffUpload(Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('data')]))?.ext).toBe('png');
+    expect(sniffUpload(Buffer.from('RIFF1234WEBPdata'))).toEqual({ ext: 'webp', kind: 'image', contentType: 'image/webp' });
+    // A short but valid PDF header is enough to identify the file.
+    expect(sniffUpload(Buffer.from('%PDF-1.4'))).toEqual({ ext: 'pdf', kind: 'document', contentType: 'application/pdf' });
+    // HTML, SVG and plain text renamed to .png are refused.
+    expect(sniffUpload(Buffer.from('<html><script>alert(1)</script></html>'))).toBeNull();
+    expect(sniffUpload(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>'))).toBeNull();
+    expect(sniffUpload(Buffer.from(''))).toBeNull();
+    expect(sniffUpload(Buffer.from('RIFF1234AVI '))).toBeNull();
+  });
+
+  it('validates forgot-password and reset-password bodies with the same password policy', () => {
+    expect(forgotPasswordSchema.safeParse({ email: 'Buyer@Example.com' }).success).toBe(true);
+    expect(forgotPasswordSchema.safeParse({ email: 'not-an-email' }).success).toBe(false);
+    expect(resetPasswordSchema.safeParse({ token: 'x'.repeat(40), password: 'New-Pass-123' }).success).toBe(true);
+    expect(resetPasswordSchema.safeParse({ token: 'x'.repeat(40), password: 'weak' }).success).toBe(false);
+    expect(resetPasswordSchema.safeParse({ token: 'short', password: 'New-Pass-123' }).success).toBe(false);
   });
 });
