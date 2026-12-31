@@ -123,8 +123,5 @@ in Chromium on 31 December 2026). See `TESTING.md` and `PROGRESS.md`.
   each HTML page. Page HTML has a placeholder element.
 - **The website has no build step.** Editing `app.js`, `site.css` or a page and
   refreshing the browser is enough. Hard refresh if the browser cached the file.
-- **`apps/web/` is an older Next.js UI**, not the main site. You can ignore it for the
-  main journey.
-- **`legacy/` is archived Version 0.** Nothing in the main site imports it.
 - **Demo-only helpers:** `mockConfirm` payment, shown reset link, and the instant bidder
   check. They are marked in code and listed as launch tasks in `LAUNCH_REPORT.md`.

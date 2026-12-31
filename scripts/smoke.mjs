@@ -1,5 +1,5 @@
-// End-to-end HTTP smoke test through the Next.js origin (same path as the browser).
-// Usage: node scripts/smoke.mjs   (needs API + web running, seeded dev DB)
+// End-to-end HTTP smoke test through the site server origin (same path as the browser).
+// Usage: node scripts/smoke.mjs   (needs API + site server running, seeded dev DB)
 import assert from 'node:assert/strict';
 
 const WEB = 'http://127.0.0.1:3000';

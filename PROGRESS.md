@@ -1,11 +1,11 @@
 # Progress — Gavel & Key
 
-Status as of 29 December 2026. The original Gavel & Key static site is the main site at the repo root. Its dead Supabase data layer is replaced by a real API (NestJS + PostgreSQL/Prisma) built from the 8 planning docs. An earlier Next.js front end stays in `apps/web` as an alternate UI.
+Status as of 29 December 2026. The original Gavel & Key static site is the main site at the repo root. Its dead Supabase data layer is replaced by a real API (NestJS + PostgreSQL/Prisma) built from the 8 planning docs. The earlier Next.js UI (`apps/web`) and the archived Supabase folder (`legacy/`) were removed from the tree on 31 Dec 2026; both stay in git history.
 
 ## What changed from the first version
 
 - **Main site = original HTML/CSS/JS.** All original pages (`index.html`, `auctions.html`, `property.html`, `results.html`, `fees.html`, `sell.html`, `account.html`, `admin.html`, `how-it-works.html`) keep the plain setup. The look was rebuilt on 29 Dec 2026 (see "Redesign pass" below); the earlier Cormorant Garamond / Inter skin is replaced.
-- **Data layer replaced.** `app.js` was rewritten to call the API at `/api/v1` through the same-origin proxy (`scripts/serve-site.mjs`, port 3000 → API port 4000). Supabase includes were removed. `legacy/` keeps the old Supabase SQL, fallback data and check script for reference.
+- **Data layer replaced.** `app.js` was rewritten to call the API at `/api/v1` through the same-origin proxy (`scripts/serve-site.mjs`, port 3000 → API port 4000). Supabase includes were removed. The old Supabase SQL, fallback data and check script stayed in `legacy/` until the 31 Dec 2026 cut; they are now in the V0 commit only.
 - **Lot photos.** The API seed uses `/img/<name>.jpg`; the site server maps `/img/` to `assets/img/`, so the original photos show with no copies.
 - **Fees.** The old 2% / 3% / £500 model is replaced with the documented example: buyer reservation fee 4.8% including VAT, minimum £6,000. Seller commission shows "agreed at instruction" (no seller fee in this demo).
 - **New accounts form.** Buyers choose "Bid on properties"; sellers choose "Sell a property". Passwords need 10+ characters (docs rule).
@@ -52,7 +52,7 @@ Demo accounts: `admin@example.com` / `demo-admin-pass-2026`; `buyer1@example.com
 - Real Stripe test-mode redirect and webhook were not run (no Stripe keys on this machine).
 - 24-hour payment expiry and the scheduler's auction end are not covered by automated integration tests.
 - Photo and legal-pack file uploads, proxy/max bids, identity (AML) checks, email receipts, seller fees at completion and common-password denylist are not built.
-- The Next.js UI in `apps/web` still exists and its unit tests pass, but it is no longer the main site and was not re-checked in the browser after this change.
+- The Next.js UI in `apps/web` was removed from the tree on 31 Dec 2026.
 - Local changes are committed only; nothing was pushed to GitHub.
 
 ## Deviations from the planning docs (unchanged)
@@ -86,7 +86,7 @@ Five community skills were looked up and checked against the main static site:
 | Hallmark (nutlope/hallmark) | Design skill with an anti-AI-slop linter (`sloplint`) and Floor rules | Yes. Ran `sloplint` on the HTML pages and `site.css`, then fixed the Floor issues: gold text and gold buttons contrast (AA on ivory and on gold), pure `#fff` removed, `prefers-reduced-motion` fallback, `overflow-x: clip`, `:focus-visible` outlines, animated nav underline via transform, `:active` state, heading order (h4/h5 → h3), meta descriptions on every page. |
 | Unslop (heydamir/unslop) | UI polish skill: audit, then light polish keeping the brand | Yes, light polish. Removed glyph icons from controls (heart, ☰), 4px spacing rhythm fixes, tabular numbers on stat figures, `text-wrap: balance` on headings. |
 | Astryx (meta/astryx) | Meta's React 19 + StyleX design system and CLI | No. The main site is plain HTML/CSS/JS; adopting it would mean a React rewrite, not a polish. |
-| 21st MCP (21st.dev, formerly Magic MCP) | MCP server / CLI for a React component catalogue and UI checks | No. Needs an MCP client and account; components are React and do not fit the plain static main site. Optional later for `apps/web`. |
+| 21st MCP (21st.dev, formerly Magic MCP) | MCP server / CLI for a React component catalogue and UI checks | No. Needs an MCP client and account; components are React and do not fit the plain static main site. |
 | Hairline (lucasmarkes/hairline) | Isometric line figures that react to the pointer, with a figure-drawing skill | No. Decorative interactive art; would add motion and weight that do not fit the classic Gavel & Key look. |
 
 Brand choices kept on purpose (the linter calls them tells, but they are the original Gavel & Key design): tracked uppercase eyebrows, the italic gold word in the hero, arrow glyphs in button labels, body em dashes.
@@ -158,3 +158,22 @@ trust pages say clearly that the company holds none yet and list what a live bus
   key, object storage for uploads, redaction of uploaded PDFs, real AML/ID checks.
 - **Not changed:** seller-side edit prefill for the new upload lists is built in code and not yet
   clicked through in a browser; design and fee rules are unchanged.
+
+## Ponytail cut (31 Dec 2026)
+
+Removed two unused parts from the tree; no change to the main site or the API.
+
+- Deleted `apps/web/` (earlier Next.js UI, 20 routes). The running site never used it: the
+  site server on :3000 serves the root HTML, and `DEPLOY.md` does not use it. It stays in
+  git history (Version 1 commit).
+- Deleted `legacy/` (9 old Supabase files from Version 0). It stays in git history (Version 0 commit).
+- `package.json`: removed `dev:next` and `test:web`; `build`, `typecheck` and `test` now cover
+  contracts + API + `node check.js`; removed the two web-only ESLint plugins. `package-lock.json` updated.
+- `eslint.config.mjs`: removed the React/JSX rules and web ignores.
+- Docs updated: README, CODE_MAP, ARCHITECTURE (merged two duplicated "Implementation layout"
+  blocks), AGENTS, CODE_STYLE, TESTING, DESIGN_SYSTEM, ROADMAP (note that it is a historical plan).
+- Size: code files 114 → 69; code lines 17,941 → 12,106; tracked files 189 → 119.
+
+Checks after the cut: `npm run lint` 0 errors; `npm run typecheck` passed; `npm test` passed
+(25 API tests + `node check.js`); `npm run build` passed. Not run: `npm run smoke` (the site
+server and API were not running), and no browser look (no UI code changed).

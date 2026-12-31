@@ -6,16 +6,15 @@
 
 - **Install:** `npm ci`
 - **Local database:** `npm run db:up` starts embedded Postgres on 127.0.0.1:54329 (no Docker needed); keep it running.
-- **Dev (API + web):** `npm run dev` (API compiles with `tsc` then runs `dist/main.js`; web is Next.js on :3000 with `/api/*` rewritten to :4000).
-- **Tests (all):** `npm test` — Vitest unit tests for API/contracts rules and web helpers; no database needed.
+- **Dev (API + site):** `npm run dev` (API compiles with `tsc` then runs `dist/main.js`; the site server serves the HTML on :3000 and proxies `/api/*` to :4000).
+- **Tests (all):** `npm test` — Vitest unit tests for API/contracts rules, then `node check.js`; no database needed.
 - **API tests:** `npm run test:api` (Vitest: money, fee, bid grid, extension window, masking, schemas).
-- **Web unit tests:** `npm run test:web` (Vitest, node environment: formatters and status labels).
-- **Smoke (golden journey, real API + DB via the Next.js origin):** `npm run smoke` — needs API + web running; it resets and reseeds the dev DB, registers a seller, creates and approves a listing, waits for it to go live, places bids, races two parallel bids, pays the seeded won lot with the demo test checkout (decline then success), and checks reserve privacy, role blocks, origin check and the audit log.
+- **Smoke (golden journey, real API + DB via the site server origin):** `npm run smoke` — needs API + site server running; it resets and reseeds the dev DB, registers a seller, creates and approves a listing, waits for it to go live, places bids, races two parallel bids, pays the seeded won lot with the demo test checkout (decline then success), and checks reserve privacy, role blocks, origin check and the audit log.
 - **Lint:** `npm run lint`
 - **Type check:** `npm run typecheck`
 - **Build:** `npm run build`
 
-**V1 status:** unit tests and `npm run smoke` are implemented and passing. Not built yet: Playwright E2E + axe accessibility runs, React component tests, DB-backed API integration suites for the scheduler's auction end and the Stripe webhook signature path (those paths exist in the API but are only exercised by the smoke's seeded ended lot / mock checkout), and a test that forces a late bid to extend the clock in the running app (unit-tested only).
+**V1 status:** unit tests and `npm run smoke` are implemented and passing. Not built yet: Playwright E2E + axe accessibility runs, DB-backed API integration suites for the scheduler's auction end and the Stripe webhook signature path (those paths exist in the API but are only exercised by the smoke's seeded ended lot / mock checkout), and a test that forces a late bid to extend the clock in the running app (unit-tested only).
 
 ## Workflow
 

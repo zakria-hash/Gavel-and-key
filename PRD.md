@@ -47,7 +47,7 @@
 - **Time:** finish as soon as possible. The plan targets a working end-to-end demo in about 4 weeks, with the core journey usable earlier. Cut features from the bottom of the must-have list if time runs short; never cut the bid rules or access checks.
 - **Market:** England. English language. GBP only. All money stored as integer pence, never floats.
 - **Devices:** all screen sizes. Mobile-first, responsive from 320 px wide up to large desktop.
-- **Stack:** TypeScript everywhere; Next.js (App Router) + NestJS + PostgreSQL + Prisma; Redis optional; Stripe test mode only.
+- **Stack:** 29 plain HTML pages at the repo root (plain CSS/JS, no build step); NestJS + TypeScript API; PostgreSQL + Prisma; Redis optional; Stripe test mode only. (Updated 31 Dec 2026: the planned Next.js UI was removed; see ARCHITECTURE.md.)
 - **Hosting:** local development first. A preview link is added only when the full journey works. No production data.
 - **Legal:** demo content only. Sample properties and photos must be used with permission or be clearly synthetic. The example fee must be labelled "Example only — not final" everywhere it appears.
 - **Accessibility:** WCAG 2.2 AA target (see DESIGN_SYSTEM.md).

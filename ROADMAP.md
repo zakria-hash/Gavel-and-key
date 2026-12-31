@@ -1,5 +1,7 @@
 # V1 Roadmap — Auction House Demo
 
+> Note (31 Dec 2026): historical plan. The Next.js UI (`apps/web`) it describes was removed; the site is the plain HTML pages at the repo root.
+
 > Version 2.0 — complete V1 execution plan (supersedes the phase summary). Target: working demo for the boss review in 20 working days (~123 task hours at 6–7 focused hours a day), solo builder with AI help.
 > Read with: `PRD.md` (scope), `ARCHITECTURE.md` (how), `DESIGN_SYSTEM.md` (look), `DATABASE.md`, `SECURITY.md`, `CODE_STYLE.md`, `TESTING.md`, `AGENTS.md`.
 > Task IDs (T0.1, T1.2 …) are the unit of work. One task = one change = one check. Mark it done only when its "Done when" passes.

@@ -51,7 +51,7 @@ export const FEE_MIN_PENCE = 600_000; // £6,000.
 export const MIN_STEP_PENCE = 10_000; // £100.
 export const MAX_STEP_PENCE = 1_000_000; // £10,000.
 export const SAMPLE_IMAGE =
-  '/sample-property.svg'; // Bundled in apps/web/public so the demo works offline.
+  '/sample-property.svg'; // Served from the repo root so the demo works offline.
 
 /** Format integer pence as GBP, e.g. 15000000 -> £150,000. */
 export function formatMoneyPence(pence: number): string {

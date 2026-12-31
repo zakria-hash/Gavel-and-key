@@ -4,7 +4,7 @@
 
 ## Project in one paragraph
 
-Auction House Demo is a working demo of a UK (England) property auction website for a boss review, not a live business. The stack is TypeScript end to end: Next.js (App Router) web app, NestJS API, PostgreSQL + Prisma, optional Redis, Stripe test mode. One builder. The final name and several business rules are not decided yet and are marked as assumptions in `PRD.md`. Never invent business rules or project details; ask when a decision is missing and would change what gets built.
+Auction House Demo is a working demo of a UK (England) property auction website for a boss review, not a live business. The live site is 29 plain HTML pages at the repo root (no build step) with plain CSS/JS; the API is NestJS + TypeScript; PostgreSQL + Prisma; optional Redis; Stripe test mode. One builder. The final name and several business rules are not decided yet and are marked as assumptions in `PRD.md`. Never invent business rules or project details; ask when a decision is missing and would change what gets built.
 
 ## Before working
 
@@ -62,11 +62,10 @@ Installed under `.agents/skills/` with the open skills CLI (run `npx skills list
 ## Project commands
 
 - Install: `npm ci`
-- Dev (web + API): `npm run dev`
+- Dev (site + API): `npm run dev`
 - Test (all): `npm test`
 - API tests: `npm run test:api`
-- Web unit tests: `npm run test:web`
-- Smoke (golden journey; needs API + web running, resets dev DB): `npm run smoke`
+- Smoke (golden journey; needs API + site server running, resets dev DB): `npm run smoke`
 - Lint: `npm run lint`
 - Type check: `npm run typecheck`
 - Build: `npm run build`

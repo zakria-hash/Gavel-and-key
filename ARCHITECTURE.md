@@ -5,25 +5,25 @@
 ## Overview
 
 - **Stack:**
-  - **Web app:** Next.js (App Router, current stable pinned in `package.json`), React, TypeScript, CSS Modules or Tailwind CSS with tokens from `DESIGN_SYSTEM.md` (pick one at scaffold time and record it under Key decisions).
+  - **Website:** 29 plain HTML pages at the repo root with `app.js` and `site.css` (no build step). `scripts/serve-site.mjs` serves them on :3000 and proxies `/api/*` to the API.
   - **API:** NestJS (current stable), TypeScript, `class-validator` DTOs + Zod schemas from the shared package.
   - **Database:** PostgreSQL 16+ with Prisma ORM (migrations in `apps/api/prisma/migrations`).
   - **Cache / throttling (optional):** Redis 7 via `REDIS_URL`; if unset, rate limits use in-memory storage (single API instance only).
   - **Payments:** Stripe test mode (Checkout Session + webhook), Stripe SDK; local demo test checkout fallback when `STRIPE_SECRET_KEY` is empty.
-  - **Monorepo:** npm workspaces: `apps/web`, `apps/api`, `packages/contracts`.
-  - **Hosting:** local dev first; preview later: web + API as containers or Node services on one host, managed PostgreSQL, environment variables in the host's secret settings (see `SECURITY.md`).
-- **Main flow:** Browser → Next.js (UI, server components, same-origin `/api/*` proxy) → NestJS API (`/api/v1/*`) → Service → Prisma → PostgreSQL → typed response → UI.
+  - **Monorepo:** npm workspaces: `apps/api`, `packages/contracts`.
+  - **Hosting:** local dev first; preview later: site + API as Node services on one host, managed PostgreSQL, environment variables in the host's secret settings (see `SECURITY.md`).
+- **Main flow:** Browser → site server (`scripts/serve-site.mjs`, same-origin `/api/*` proxy) → NestJS API (`/api/v1/*`) → Service → Prisma → PostgreSQL → typed response → `app.js`.
   - Stripe webhook flow: Stripe → `POST /api/v1/payments/stripe/webhook` on NestJS (raw body, signature verified) → PaymentService → PostgreSQL.
-  - Sessions: browser sends an HttpOnly cookie to Next.js; Next.js rewrites `/api/*` to NestJS so the cookie is first-party on one origin. NestJS reads and checks the cookie itself on every request.
+  - Sessions: browser sends an HttpOnly cookie to the site server; the site server proxies `/api/*` to NestJS so the cookie is first-party on one origin. NestJS reads and checks the cookie itself on every request.
 
 ## Responsibilities
 
-- **UI (`apps/web`):**
-  - Renders pages and components; calls the API only through a typed client in `apps/web/src/lib/api-client.ts`.
-  - Server Components fetch public data on the server; Client Components handle forms, countdown ticking and interactive dialogs.
-  - Does not contain business rules. May repeat light validation for fast feedback, but the server decides.
+- **Website (`*.html`, `app.js`):**
+  - Plain pages and one script; calls the API only through the small `api()` wrapper in `app.js`.
+  - Renders the header and footer (`layout`), cards, lot page, forms and countdowns.
+  - Does not contain business rules. It repeats some maths (fee, SDLT) for display, but the server decides.
   - Never holds secrets, Stripe keys, or the database connection.
-  - Proxies `/api/*` to NestJS via Next.js rewrites; no direct database access, no direct browser-to-API cross-origin requests in development or preview.
+  - The site server (`scripts/serve-site.mjs`) proxies `/api/*` to NestJS; no direct browser-to-API cross-origin requests.
 - **API (`apps/api`):**
   - Authentication (session cookie), authorization (role checks + record ownership checks), input validation, response mapping, rate limiting.
   - Controllers stay thin: parse/validate request, call one service method, map result to a response DTO.
@@ -54,68 +54,39 @@
 ## Project structure
 
 ```
-auction-house-demo/
-  apps/
-    web/                          # Next.js App Router app
-      src/app/                    # routes: /, /listings, /listings/[id], /login, /register,
-                                  # /seller/**, /buyer/**, /admin/**
-      src/components/ui/          # buttons, inputs, badge, dialog, etc.
-      src/components/features/    # listing-card, bid-panel, countdown, fee-notice
-      src/lib/api-client.ts       # typed fetch wrapper (server + client)
-      src/lib/session.ts          # reads /me on the server
-      src/styles/tokens.css       # design tokens from DESIGN_SYSTEM.md
-      next.config.ts              # /api/* rewrite to API_URL
-      tests/                      # Vitest unit tests, Playwright e2e in tests/e2e
-    api/                          # NestJS API
-      prisma/
-        schema.prisma
-        migrations/
-        seed.ts                   # sample users, listings, images; admin from env
-      src/
-        main.ts                   # bootstrap, cookie parser, raw body for Stripe, prefix /api/v1
-        app.module.ts
-        common/                   # guards, filters, decorators, validation
-        auth/                     # AuthController, AuthService, SessionGuard
-        users/
-        listings/
-        auctions/                 # state transitions, scheduler/cron (every 30 s)
-        bids/
-        payments/                 # Stripe Checkout + webhook
-        admin/
-        audit/
-      test/                       # Jest unit/integration tests, e2e API tests
-  packages/
-    contracts/                    # shared Zod schemas, DTO types, enums, money helpers
-  docker-compose.yml              # postgres, optional redis
-  .env.example                    # names only, no secrets
-  AGENTS.md, PRD.md, DESIGN_SYSTEM.md, ARCHITECTURE.md, DATABASE.md,
-  SECURITY.md, CODE_STYLE.md, TESTING.md
+gavel-and-key/
+  *.html                        # 29 public pages (home, auctions, lot, sell, account, admin, ...)
+  app.js, site.css, check.js    # site script, styles, maths self-check
+  assets/img/                   # lot photos
+  apps/api/                     # NestJS API
+    prisma/                     # schema.prisma, migrations, seed.ts
+    src/                        # flat controllers + services, common/ helpers
+    test/rules.spec.ts          # Vitest unit tests
+  packages/contracts/           # shared Zod schemas, DTO types, money helpers
+  scripts/                      # serve-site.mjs, pg.mjs, smoke.mjs
+  docker-compose.yml
+  .env.example                  # names only, no secrets
+  docs: README.md, CODE_MAP.md, PRD.md, ARCHITECTURE.md, DATABASE.md,
+  SECURITY.md, CODE_STYLE.md, TESTING.md, AGENTS.md
 ```
 
-## Implementation layout (as built in V1)
+## Implementation layout (as built)
 
-- Web routes live in `apps/web/src/app/`; shared pieces in `apps/web/src/components/` (`header`, `listing-card`, `bid-panel`, `listing-form`, `saleroom-clock`, `auction-ui`) and `apps/web/src/lib/` (`api.ts`, `format.ts`). Styles are plain global CSS (`src/styles/tokens.css`, `src/app/globals.css`). Sample image is bundled at `apps/web/public/sample-property.svg`.
-- API feature code is flat under `apps/api/src/` (`auth`, `listings`, `auctions`, `bids`, `payments`, `admin`, `audit` services + controllers, `common/` helpers, `app.module.ts` health/time controllers). Schedulers run inside `AuctionsService`/`PaymentsService` every 30 s / 60 s (`DISABLE_SCHEDULER=1` turns them off). Demo checkout routes: `GET /checkout/mock/[paymentId]` page + `POST /api/v1/payments/:id/mock-confirm`.
+- The site is the 29 HTML pages at the root, `app.js` (layout, API calls, page scripts) and `site.css`. The sample image is `/sample-property.svg` at the root.
+- API feature code is flat under `apps/api/src/` (controller + service pairs for auth, listings, auctions, bids, payments, uploads, email, admin, engagement, audit; `common/` helpers; `app.module.ts`). Schedulers run inside `AuctionsService`/`PaymentsService` every 30 s / 60 s (`DISABLE_SCHEDULER=1` turns them off).
 - Local database: `scripts/pg.mjs` runs embedded Postgres on 127.0.0.1:54329 (data in `.pgdata`); `docker-compose.yml` is kept for machines that have Docker.
-- Tests: Vitest units (`apps/api/test`, `apps/web/src/**/*.test.ts`) and `scripts/smoke.mjs` HTTP smoke. Jest/Playwright in the tree below are the original plan, not the V1 implementation.
-
-## Implementation layout (as built in V1)
-
-- Web routes live in `apps/web/src/app/`; shared pieces in `apps/web/src/components/` (`header`, `listing-card`, `bid-panel`, `listing-form`, `saleroom-clock`, `auction-ui`) and `apps/web/src/lib/` (`api.ts`, `format.ts`). Styles are plain global CSS (`src/styles/tokens.css`, `src/app/globals.css`). Sample image is bundled at `apps/web/public/sample-property.svg`.
-- API feature code is flat under `apps/api/src/` (`auth`, `listings`, `auctions`, `bids`, `payments`, `admin`, `audit` services + controllers, `common/` helpers, `app.module.ts` health/time controllers). Schedulers run inside `AuctionsService`/`PaymentsService` every 30 s / 60 s (`DISABLE_SCHEDULER=1` turns them off). Demo checkout routes: `GET /checkout/mock/[paymentId]` page + `POST /api/v1/payments/:id/mock-confirm`.
-- Local database: `scripts/pg.mjs` runs embedded Postgres on 127.0.0.1:54329 (data in `.pgdata`); `docker-compose.yml` is kept for machines that have Docker.
-- When `STRIPE_SECRET_KEY` is empty, payment confirmation uses the labelled local demo test checkout (`/checkout/mock/<paymentId>` + `POST /api/v1/payments/:id/mock-confirm`); when a Stripe test key is set, only Stripe Checkout and the signed webhook are used.
-- Tests: Vitest units (`apps/api/test`, `apps/web/src/**/*.test.ts`) and `scripts/smoke.mjs` HTTP smoke. Jest/Playwright in the tree below are the original plan, not the V1 implementation.
+- When `STRIPE_SECRET_KEY` is empty, payment confirmation uses the labelled local demo test checkout (`POST /api/v1/payments/:id/mock-confirm`); when a Stripe test key is set, only Stripe Checkout and the signed webhook are used.
+- Tests: Vitest units (`apps/api/test/rules.spec.ts`), `node check.js` for the site maths, and `scripts/smoke.mjs` HTTP smoke. Jest/Playwright in the plan below are not built.
 
 ## Key decisions and exceptions
 
 | # | Decision | Reason | Exception / revisit trigger |
 | --- | --- | --- | --- |
-| 1 | Next.js + NestJS in one repo | Matches the stack brief; clear separation between UI and business rules; one language | Revisit only if the demo must ship in under a week; then Next.js-only could be allowed with user approval |
+| 1 | Static HTML site + NestJS API in one repo | Matches the stack brief; clear separation between UI and business rules | — |
 | 2 | npm workspaces | Built into Node; no extra tool install | Switch only by agreement |
 | 3 | Prisma ORM | Typed access, versioned migrations, good NestJS support | — |
-| 4 | Database-backed sessions in an HttpOnly cookie (not JWT) | Simple to revoke, no token refresh logic, safe with Stripe redirects; cookie stays first-party via Next.js rewrite | — |
-| 5 | Next.js rewrites `/api/*` to NestJS | One origin for cookies and CSRF origin checks; no CORS setup | — |
+| 4 | Database-backed sessions in an HttpOnly cookie (not JWT) | Simple to revoke, no token refresh logic, safe with Stripe redirects; cookie stays first-party via the site server proxy | — |
+| 5 | `scripts/serve-site.mjs` proxies `/api/*` to NestJS | One origin for cookies and CSRF origin checks; no CORS setup | — |
 | 6 | Row lock (`SELECT ... FOR UPDATE` on the auction row) for bids and auction ending | Prevents two winners and late bids on Postgres without extra infrastructure | — |
 | 7 | Polling every 5 s for live bid updates (no WebSocket in the demo) | Simple, reliable on free preview hosts; enough for a demo | Add Redis pub/sub + WebSocket/SSE only if live bidding needs sub-second updates |
 | 8 | Redis optional (throttler only) | Keeps local setup simple; one less service to run | Set `REDIS_URL` when the API runs more than one instance or on preview |

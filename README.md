@@ -21,9 +21,9 @@ commit message.
 
 | Commit | Date | Version | What it added |
 | --- | --- | --- | --- |
-| `88dd088` | 21 Dec 2026 | **Version 0** | First static site: plain HTML/CSS/JS with Supabase for login and data. Archived in `legacy/`. |
+| `88dd088` | 21 Dec 2026 | **Version 0** | First static site: plain HTML/CSS/JS with Supabase for login and data. Kept in this commit only; the `legacy/` copy was removed from the tree on 31 Dec 2026. |
 | `e3f0a4f` | 30 Dec 2026 | **Version 1** | Real API and database (NestJS + PostgreSQL), seller, staff and buyer journey, bidding engine (2-minute soft close), payments, agency role, guides, calendar, fees and stamp duty calculator, "Saleroom" design. 25 pages. |
-| `76065e8` | 31 Dec 2026 | **Version 2** | Photo and PDF uploads, email outbox, password reset, Buy It Now, four trust pages, deploy guide, audit fixes. 29 pages. |
+| `aef987b` | 31 Dec 2026 | **Version 2** | Photo and PDF uploads, email outbox, password reset, Buy It Now, four trust pages, deploy guide, audit fixes. 29 pages. |
 
 For working notes, checks run and design reasons see [PROGRESS.md](PROGRESS.md). For the
 launch list see [LAUNCH_REPORT.md](LAUNCH_REPORT.md).
@@ -118,12 +118,10 @@ launch list see [LAUNCH_REPORT.md](LAUNCH_REPORT.md).
 | `apps/api/src/` | `auth`, `listings`, `bids` (bidding + Buy It Now), `auctions`, `payments`, `uploads`, `email`, `admin`, `engagement`, `audit` — each a controller + service. `common/` holds errors, DTO helpers and rate limiting. |
 | `apps/api/prisma/` | `schema.prisma`, `seed.ts`, migrations `0001_init` to `0005_v2_launch`. |
 | `apps/api/test/rules.spec.ts` | API unit tests (fees, bid grid, soft close, masking, SDLT, upload sniffing, schemas). |
-| `apps/web/` | An earlier Next.js 15 front end. Not the main site; kept as an alternate UI. |
 | `packages/contracts/` | Shared Zod schemas, DTO types and rules used by the site and the API. |
 | `scripts/serve-site.mjs` | Serves the main site on port 3000 and proxies `/api/*` to the API on port 4000. |
 | `scripts/pg.mjs` | Embedded Postgres 19 for local development on port 54329 (no Docker needed). |
 | `scripts/smoke.mjs` | Full-journey HTTP test through `http://127.0.0.1:3000`. |
-| `legacy/` | Archived Version 0 files: old Supabase SQL, fallback data and old readme. Not used. |
 | `CODE_MAP.md` | Where to read the code for each feature: money rules, tricky bid/payment/security code, and what each test proves. |
 | `LAUNCH_REPORT.md` | Launch report: what improved from Version 1 and the full list of what is needed to go live. |
 | `DEPLOY.md` | Steps and environment variables to put the site on a public host. |
@@ -156,7 +154,6 @@ proxies `/api/*` to the API on port 4000. API health check:
 
 - `npm run db:seed` loads the sample data (26 lots).
 - `npm run db:reset` wipes and reseeds (use it after testing to get back to the clean state).
-- `npm run dev:next` starts the old Next.js UI too (not needed for the main site).
 
 ### Seed data and test accounts
 
@@ -200,11 +197,11 @@ the rules on sessions, passwords, CSRF and Stripe.
 
 ```bash
 npm run lint        # ESLint, target 0 errors
-npm run typecheck   # contracts, API, web
+npm run typecheck   # contracts, API
 npm run test:api    # 25 API unit tests (no database needed)
-npm test            # API + Next UI tests + node check.js (site maths)
+npm test            # API tests + node check.js (site maths)
 npm run smoke       # needs db:up and npm run dev running; resets the dev DB first
-npm run build       # contracts, API, web
+npm run build       # contracts, API
 ```
 
 `node check.js` tests the site maths in `app.js`: fee (£350k → £16,800; £630k → £30,240;
