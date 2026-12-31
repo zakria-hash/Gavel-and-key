@@ -75,19 +75,17 @@ export class PaymentsService implements OnModuleInit, OnModuleDestroy {
       throw new DomainError('PAYMENT_WINDOW_CLOSED', 410, 'The 24-hour payment window has closed.');
     }
     const amount = reservationFeePence(Number(auction.currentBidPence ?? 0));
-    payment = payment
-      ? await this.prisma.payment.update({
-          where: { id: payment.id },
-          data: { amountPence: BigInt(amount), checkoutExpiresAt: deadline },
-        })
-      : await this.prisma.payment.create({
-          data: {
-            auctionId,
-            buyerId: user.id,
-            amountPence: BigInt(amount),
-            checkoutExpiresAt: deadline,
-          },
-        });
+    // Upsert: two checkout calls at the same moment cannot collide on the unique auctionId.
+    payment = await this.prisma.payment.upsert({
+      where: { auctionId },
+      update: { amountPence: BigInt(amount), checkoutExpiresAt: deadline },
+      create: {
+        auctionId,
+        buyerId: user.id,
+        amountPence: BigInt(amount),
+        checkoutExpiresAt: deadline,
+      },
+    });
 
     if (this.stripe) {
       const session = await this.stripe.checkout.sessions.create({
@@ -102,8 +100,8 @@ export class PaymentsService implements OnModuleInit, OnModuleDestroy {
             quantity: 1,
           },
         ],
-        success_url: `${this.webUrl}/payments/return?paymentId=${payment.id}`,
-        cancel_url: `${this.webUrl}/payments/${auctionId}?status=cancelled`,
+        success_url: `${this.webUrl}/account.html?payment=success&paymentId=${payment.id}`,
+        cancel_url: `${this.webUrl}/account.html?payment=cancelled`,
         client_reference_id: payment.id,
         metadata: { paymentId: payment.id, auctionId },
       });
@@ -115,7 +113,7 @@ export class PaymentsService implements OnModuleInit, OnModuleDestroy {
     }
 
     // No Stripe test keys configured: local demo checkout that behaves like Stripe test mode.
-    return toPaymentDto(payment, `${this.webUrl}/checkout/mock/${payment.id}`, true);
+    return toPaymentDto(payment, `${this.webUrl}/account.html?payment=demo&paymentId=${payment.id}`, true);
   }
 
   async getPaymentForUser(user: UserDto, paymentId: string): Promise<PaymentDto> {

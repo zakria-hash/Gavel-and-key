@@ -584,6 +584,12 @@ export interface PublicListingsResponse {
   total: number;
   page: number;
   pageSize: number;
+  /** Whole-result totals for the search, sent only when query.stats=1. */
+  stats?: {
+    guideTotalPence: number;
+    typeCount: number;
+    typeCounts: Record<string, number>;
+  };
 }
 
 export interface PaymentDto {

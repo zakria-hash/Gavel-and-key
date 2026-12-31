@@ -4,7 +4,6 @@ import {
   clearSessionCookie,
   parseCookies,
   rateLimit,
-  requireUser,
   SESSION_COOKIE,
   setSessionCookie,
   type RequestWithUser,
@@ -36,8 +35,8 @@ export class AuthController {
     @Body() body: Record<string, unknown>,
   ) {
     const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+    // Per IP+email only: a shared per-email bucket let one caller lock an account for everyone.
     rateLimit(`login:${req.ip}:${email}`, 10, 15 * 60 * 1000);
-    rateLimit(`login-email:${email}`, 20, 15 * 60 * 1000);
     const previousToken = parseCookies(req.headers.cookie)[SESSION_COOKIE];
     const { user, token } = await this.auth.login(body, previousToken);
     setSessionCookie(res, token, process.env.WEB_URL ?? 'http://127.0.0.1:3000');
@@ -69,6 +68,7 @@ export class AuthController {
 
   @Get('me')
   me(@Req() req: RequestWithUser) {
-    return { user: requireUser(req) };
+    // A guest gets 200 with user: null, so normal guest pages show no console error.
+    return { user: req.user ?? null };
   }
 }

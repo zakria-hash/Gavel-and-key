@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Post, Query, Req } from '@nestjs/common';
-import { requireRole, type RequestWithUser } from './common/http';
+import { parsePage, requireRole, type RequestWithUser } from './common/http';
 import { AdminService } from './admin.service';
 import { AuditService } from './audit.service';
 import { EmailService } from './email.service';
@@ -43,7 +43,7 @@ export class AdminController {
     @Query('page') page?: string,
   ) {
     requireRole(req, 'ADMIN');
-    const p = Math.max(1, Number(page) || 1);
+    const p = parsePage(page);
     return this.audit.list({ action: action?.trim() || undefined, page: p, pageSize: 200 });
   }
 

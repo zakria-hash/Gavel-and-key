@@ -208,10 +208,22 @@ export class ListingsService {
       this.prisma.listing.count({ where }),
     ]);
 
+    let stats: PublicListingsResponse['stats'];
+    if (query.stats === '1') {
+      const [agg, groups] = await Promise.all([
+        this.prisma.listing.aggregate({ where, _sum: { guidePricePence: true } }),
+        this.prisma.listing.groupBy({ by: ['propertyType'], where, _count: { _all: true } }),
+      ]);
+      stats = {
+        guideTotalPence: Number(agg._sum.guidePricePence ?? BigInt(0)),
+        typeCount: groups.length,
+        typeCounts: Object.fromEntries(groups.map((g) => [g.propertyType, g._count._all])),
+      };
+    }
     const items: PublicListingDto[] = rows
       .filter((r) => r.auction != null)
       .map((r) => toPublicListingDto(r, [], now));
-    return { items, total, page, pageSize };
+    return { items, total, page, pageSize, ...(stats ? { stats } : {}) };
   }
 
   async publicGet(id: string): Promise<PublicListingDto> {

@@ -180,6 +180,8 @@ export class AuctionsService implements OnModuleInit, OnModuleDestroy {
       if (row.status !== 'PENDING_REVIEW') {
         throw new DomainError('LISTING_NOT_PENDING', 409, 'This listing has already been decided.');
       }
+      // Serialise lot-number allocation so two approvals at the same moment cannot take one number.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(733100001)`;
       const lotRows = await tx.$queryRaw<Array<{ next: number }>>`
         SELECT COALESCE(MAX(lot_number), 0) + 1 AS next FROM listings`;
       const lotNumber = Number(lotRows[0]?.next ?? 1);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { parsePage } from '../src/common/http';
 import { sniffUpload } from '../src/uploads.controller';
 import {
   autoBidResponse,
@@ -328,6 +329,17 @@ describe('schemas', () => {
     expect(sniffUpload(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>'))).toBeNull();
     expect(sniffUpload(Buffer.from(''))).toBeNull();
     expect(sniffUpload(Buffer.from('RIFF1234AVI '))).toBeNull();
+  });
+
+  it('parses a page query value and falls back on bad input', () => {
+    expect(parsePage('2')).toBe(2);
+    expect(parsePage('3.9')).toBe(3);
+    expect(parsePage('Infinity')).toBe(1);
+    expect(parsePage('-5')).toBe(1);
+    expect(parsePage('0')).toBe(1);
+    expect(parsePage('abc')).toBe(1);
+    expect(parsePage(undefined)).toBe(1);
+    expect(parsePage('1e308')).toBe(1_000_000);
   });
 
   it('validates forgot-password and reset-password bodies with the same password policy', () => {

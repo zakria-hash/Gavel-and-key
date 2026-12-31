@@ -87,8 +87,16 @@ function sendFile(res, file) {
 }
 
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url || '/', `http://${host}:${sitePort}`);
-  const pathname = decodeURIComponent(url.pathname);
+  let pathname;
+  try {
+    const url = new URL(req.url || '/', `http://${host}:${sitePort}`);
+    pathname = decodeURIComponent(url.pathname);
+  } catch {
+    // A malformed URL (for example a bad % escape) must not stop the site server.
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Bad request');
+    return;
+  }
 
   if (pathname.startsWith('/api/')) return proxy(req, res);
 

@@ -9,7 +9,7 @@ dotenv.config({
 
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { json, raw } from 'express';
+import { raw } from 'express';
 import type { NextFunction, Response } from 'express';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/errors';
@@ -37,7 +37,8 @@ async function bootstrap(): Promise<void> {
   // Behind a host proxy, req.ip is the proxy IP unless Express is told to trust one hop.
   if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
   app.setGlobalPrefix('api/v1');
-  app.use(json({ limit: '200kb' }));
+  // Nest's own parser keeps rawBody for the Stripe webhook signature check.
+  app.useBodyParser('json', { limit: '200kb' });
   // Raw file uploads: only the allowed photo and PDF types reach the upload controller.
   app.use('/api/v1/uploads', raw({ type: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'], limit: '10mb' }));
   app.use(securityHeaders);

@@ -466,23 +466,27 @@ function cardHTML(lot) {
 async function renderHome() {
   const cards = document.getElementById('cards');
   if (!cards) return;
-  let items;
+  let data;
   try {
-    items = (await api('/listings?status=live&pageSize=24&sort=ending')).items;
+    // stats=1 returns totals for all live lots, so the count is not capped at the page size.
+    data = await api('/listings?status=live&pageSize=24&sort=ending&stats=1');
   } catch (err) {
     cards.innerHTML = '<p class="body-text">Live lots could not load: ' + esc(err.message) + '</p>';
     return;
   }
+  const items = data.items;
+  const liveTotal = typeof data.total === 'number' ? data.total : items.length;
+  const stats = data.stats || null;
   const lots = items.map(lotVM);
 
   const statLots = document.getElementById('stat-lots');
   const statTotal = document.getElementById('stat-total');
   const statTypes = document.getElementById('stat-types');
-  if (statLots) statLots.textContent = lots.length;
-  if (statTotal) statTotal.textContent = shortMoney(lots.reduce((sum, l) => sum + Number(l.price || 0), 0));
-  if (statTypes) statTypes.textContent = new Set(lots.map(l => l.raw.propertyType)).size;
+  if (statLots) statLots.textContent = liveTotal;
+  if (statTotal) statTotal.textContent = shortMoney(stats ? stats.guideTotalPence : lots.reduce((sum, l) => sum + Number(l.price || 0), 0));
+  if (statTypes) statTypes.textContent = stats ? stats.typeCount : new Set(lots.map(l => l.raw.propertyType)).size;
 
-  // Browse by property type tiles, counted from the live lots.
+  // Browse by property type tiles, counted from all live lots.
   const tiles = document.getElementById('type-tiles');
   if (tiles) {
     const defs = [
@@ -491,7 +495,9 @@ async function renderHome() {
       ['BUNGALOW', 'Bungalows', 'assets/img/cottage.jpg'],
     ];
     tiles.innerHTML = defs.map(([type, label, img]) => {
-      const n = lots.filter(l => l.raw.propertyType === type).length;
+      const n = stats && stats.typeCounts && stats.typeCounts[type] != null
+        ? stats.typeCounts[type]
+        : lots.filter(l => l.raw.propertyType === type).length;
       return `<a class="type-tile" href="auctions.html?type=${type}">
         <img src="${img}" alt="" loading="lazy">
         <span class="type-tile-text"><strong>${label}</strong><span>${n} live lot${n === 1 ? '' : 's'} <b aria-hidden="true">→</b></span></span>
@@ -505,7 +511,7 @@ async function renderHome() {
     cards.innerHTML = '<p class="body-text">No live auctions right now. Check back soon.</p>';
     return;
   }
-  if (count) count.textContent = lots.length + ' lots are live now. The six ending soonest are below.';
+  if (count) count.textContent = liveTotal + ' lots are live now. The six ending soonest are below.';
   cards.innerHTML = lots.slice(0, 6).map(cardHTML).join('');
 
   const lot = lots[0];
@@ -1794,6 +1800,10 @@ function initAccount(user) {
 
   const login = document.getElementById('login-form');
   const loginMsg = document.getElementById('login-msg');
+  // Stripe Checkout returns to this page with ?payment=success or ?payment=cancelled.
+  const payParam = new URLSearchParams(location.search).get('payment');
+  if (payParam === 'success') show(loginMsg, true, 'Payment received. Your reservation fee is paid. It shows in your account below.');
+  else if (payParam === 'cancelled') show(loginMsg, false, 'Payment cancelled. You can pay the reservation fee from your account before the 24-hour window closes.');
   login.addEventListener('submit', async e => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(login));
@@ -1819,6 +1829,12 @@ function initAccount(user) {
   wirePasswordRules(document.getElementById('reg-password'), document.getElementById('reg-pw-rules'));
   register.addEventListener('submit', async e => {
     e.preventDefault();
+    // Block a second submit while the first request is still running.
+    if (register.dataset.busy === '1') return;
+    register.dataset.busy = '1';
+    const regBtn = register.querySelector('button[type="submit"]');
+    if (regBtn) regBtn.disabled = true;
+    try {
     const d = Object.fromEntries(new FormData(register));
     const errors = [];
     if (String(d.name || '').trim().length < 2) errors.push('Enter your full name.');
@@ -1841,6 +1857,10 @@ function initAccount(user) {
       await loadAccount(res.user);
     } catch (err) {
       show(registerMsg, false, err.message);
+    }
+    } finally {
+      register.dataset.busy = '';
+      if (regBtn) regBtn.disabled = false;
     }
   });
 
@@ -2113,6 +2133,11 @@ async function initSell(user) {
       useSampleImage: imageUrls.length === 0,
     };
 
+    // Block a second submit while the first request is still running.
+    if (form.dataset.busy === '1') return;
+    form.dataset.busy = '1';
+    const sellBtn = form.querySelector('button[type="submit"]');
+    if (sellBtn) sellBtn.disabled = true;
     try {
       const saved = editId
         ? await api('/seller/listings/' + encodeURIComponent(editId), { method: 'PUT', body: payload })
@@ -2138,6 +2163,9 @@ async function initSell(user) {
       if (err.status === 401) show(msg, false, 'Log in as a seller to submit your property.');
       else if (err.status === 403) show(msg, false, 'You need a seller or agency account to list a property. Register one on the account or agency page.');
       else show(msg, false, err.message);
+    } finally {
+      form.dataset.busy = '';
+      if (sellBtn) sellBtn.disabled = false;
     }
   });
 }
@@ -2658,6 +2686,12 @@ function initAgency(user) {
   if (register) {
     register.addEventListener('submit', async (e) => {
       e.preventDefault();
+      // Block a second submit while the first request is still running.
+      if (register.dataset.busy === '1') return;
+      register.dataset.busy = '1';
+      const agBtn = register.querySelector('button[type="submit"]');
+      if (agBtn) agBtn.disabled = true;
+      try {
       const d = Object.fromEntries(new FormData(register));
       const errors = [];
       if (String(d.agencyName || '').trim().length < 2) errors.push('Enter your agency name.');
@@ -2684,6 +2718,10 @@ function initAgency(user) {
         location.href = 'account.html#dashboard';
       } catch (err) {
         show(registerMsg, false, err.message);
+      }
+      } finally {
+        register.dataset.busy = '';
+        if (agBtn) agBtn.disabled = false;
       }
     });
   }

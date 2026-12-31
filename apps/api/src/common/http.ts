@@ -15,6 +15,12 @@ export function parseWith<T>(schema: z.ZodType<T>, input: unknown): T {
   return parsed.data;
 }
 
+/** Parse a positive whole-number page query value. Bad or missing values fall back to the default. */
+export function parsePage(value: unknown, fallback = 1): number {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 1 ? Math.min(Math.trunc(n), 1_000_000) : fallback;
+}
+
 export function requireUser(req: RequestWithUser): UserDto {
   if (!req.user) throw new DomainError('UNAUTHENTICATED', 401, 'Please sign in to continue.');
   return req.user;
@@ -138,8 +144,8 @@ export function originCheck(webUrl: string) {
   };
 }
 
-/** Constant-time-ish dummy hash compare so login timing does not reveal emails. */
-export const DUMMY_PASSWORD_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKcEeO7nH1xR1N5ZlY8bQ5T5L5G5X5Y5Z5Y5W';
+/** Valid bcrypt hash of a random value. Compared when an email is unknown so login timing does not reveal emails. */
+export const DUMMY_PASSWORD_HASH = '$2b$12$m//XVI3aAufXxWhHhUShA.RDsMBVkMMnC0tUfX5KFso3.56Ry.X12';
 export function randomId(): string {
   return randomBytes(8).toString('hex');
 }

@@ -562,21 +562,29 @@ export class BidsService {
   }
 
   async cancelAutoBid(userId: string, auctionId: string): Promise<{ ok: boolean }> {
-    const existing = await this.prisma.autoBid.findUnique({
-      where: { auctionId_bidderId: { auctionId, bidderId: userId } },
-    });
-    if (!existing || !existing.active) {
-      throw new DomainError('AUTOBID_NOT_FOUND', 404, 'You do not have an active auto-bid on this lot.');
-    }
-    await this.prisma.autoBid.update({
-      where: { auctionId_bidderId: { auctionId, bidderId: userId } },
-      data: { active: false },
-    });
-    await this.audit.write(this.prisma, {
-      actorId: userId,
-      action: 'autobid.cancelled',
-      entityType: 'auction',
-      entityId: auctionId,
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      // Same row lock as bidding, so the cancel cannot interleave with a bid or the auction end.
+      const row = await this.lockAuction(tx, auctionId);
+      if (row.status === 'ENDED_SOLD' || row.status === 'ENDED_UNSOLD' || now.getTime() >= row.end_at.getTime()) {
+        throw new DomainError('AUCTION_ENDED', 409, 'This auction has ended.');
+      }
+      const existing = await tx.autoBid.findUnique({
+        where: { auctionId_bidderId: { auctionId, bidderId: userId } },
+      });
+      if (!existing || !existing.active) {
+        throw new DomainError('AUTOBID_NOT_FOUND', 404, 'You do not have an active auto-bid on this lot.');
+      }
+      await tx.autoBid.update({
+        where: { auctionId_bidderId: { auctionId, bidderId: userId } },
+        data: { active: false },
+      });
+      await this.audit.write(tx, {
+        actorId: userId,
+        action: 'autobid.cancelled',
+        entityType: 'auction',
+        entityId: auctionId,
+      });
     });
     return { ok: true };
   }

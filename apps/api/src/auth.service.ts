@@ -5,7 +5,7 @@ import type { UserDto } from '@auction/contracts';
 import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema } from '@auction/contracts';
 import type { z } from 'zod';
 import { DomainError } from './common/errors';
-import { hashToken, newSessionToken, parseWith, SESSION_TTL_MS } from './common/http';
+import { DUMMY_PASSWORD_HASH, hashToken, newSessionToken, parseWith, SESSION_TTL_MS } from './common/http';
 import { toUserDto } from './common/dto';
 import { EmailService } from './email.service';
 import { PrismaService } from './prisma.service';
@@ -70,7 +70,8 @@ export class AuthService {
   async login(raw: unknown, previousToken?: string): Promise<{ user: UserDto; token: string }> {
     const data = parseWith(loginSchema, raw);
     const user = await this.prisma.user.findUnique({ where: { email: data.email } });
-    const ok = user ? await compare(data.password, user.passwordHash) : false;
+    // Compare against a dummy hash when the email is unknown, so the time taken does not show if it exists.
+    const ok = await compare(data.password, user ? user.passwordHash : DUMMY_PASSWORD_HASH);
     if (!user || !ok) {
       // Small wait on failure slows down password guessing.
       await new Promise((resolve) => setTimeout(resolve, FAILED_LOGIN_DELAY_MS));
@@ -84,7 +85,7 @@ export class AuthService {
 
   /**
    * Start a password reset. Always answers ok so the reply does not reveal whether an email exists.
-   * In demo email mode (no RESEND_API_KEY) the reply also carries the reset link for the demo.
+   * The reset link goes by email only. A local demo can opt in to demoResetUrl with ALLOW_DEMO_RESET_LINK=1.
    */
   async forgotPassword(raw: unknown): Promise<{ ok: true; demoResetUrl?: string }> {
     const { email } = parseWith(forgotPasswordSchema, raw);
@@ -107,8 +108,11 @@ export class AuthService {
       `Hello ${user.fullName},\n\nUse this link to set a new password. It works once and expires in 1 hour:\n${url}\n\nIf you did not ask for this, ignore this email.\n\nGavel & Key (demo)`,
       'PASSWORD_RESET',
     );
-    // Demo email mode: no provider key, so the link is also returned for the demo page to show.
-    return process.env.RESEND_API_KEY?.trim() ? { ok: true } : { ok: true, demoResetUrl: url };
+    // Never put the reset link in the reply unless the host opted in for a local demo.
+    // A link in the reply would let any caller reset any account's password.
+    const demoLinkAllowed =
+      process.env.NODE_ENV !== 'production' && process.env.ALLOW_DEMO_RESET_LINK === '1';
+    return demoLinkAllowed ? { ok: true, demoResetUrl: url } : { ok: true };
   }
 
   async resetPassword(raw: unknown): Promise<{ ok: true }> {

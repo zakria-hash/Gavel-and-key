@@ -24,6 +24,12 @@ export function zodToDomainError(err: ZodError): DomainError {
   return new DomainError('VALIDATION_ERROR', 400, first, fields);
 }
 
+function isClientHttpError(err: unknown): err is { status: number } {
+  if (!err || typeof err !== 'object' || !('status' in err)) return false;
+  const status = (err as { status?: unknown }).status;
+  return typeof status === 'number' && status >= 400 && status < 500;
+}
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
@@ -53,6 +59,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
       status = exception.getStatus();
       code = status === 404 ? 'NOT_FOUND' : `HTTP_${status}`;
       message = status === 404 ? 'Not found.' : exception.message;
+    } else if (isClientHttpError(exception)) {
+      // Express body-parser and other middleware errors carry a 4xx status (for example 413 too large).
+      status = exception.status;
+      code = status === 413 ? 'PAYLOAD_TOO_LARGE' : 'BAD_REQUEST';
+      message = status === 413 ? 'The request body is too large.' : 'Bad request.';
     }
 
     if (status >= 500) {

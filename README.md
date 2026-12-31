@@ -304,7 +304,7 @@ until the items below are done. The same list, with more detail, is in
 - Rate limits reset when the API restarts.
 - Admin lists are not paginated.
 - Uploaded files are kept on local disk and are lost on a host with a short-lived disk.
-- The `/payments/return` route was not reviewed (Stripe is off in this build).
+- Stripe success and cancel URLs now return to `account.html?payment=success` and `account.html?payment=cancelled`. A full Stripe redirect was not tested (Stripe is off in this build).
 
 ## More docs
 

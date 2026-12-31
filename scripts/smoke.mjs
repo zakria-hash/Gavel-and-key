@@ -383,7 +383,7 @@ async function main() {
   assert.equal(checkout.status, 201, `checkout created: ${JSON.stringify(checkout.data)}`);
   assert.equal(checkout.data.amountPence, 4_272_000, '4.8% example fee on £890,000');
   assert.equal(checkout.data.demoCheckout, true, 'local demo checkout when no Stripe keys');
-  assert.ok(checkout.data.checkoutUrl.includes('/checkout/mock/'), 'mock checkout URL');
+  assert.ok(checkout.data.checkoutUrl.includes('/account.html?payment=demo'), 'demo checkout URL points to the account page');
   const paymentId = checkout.data.id;
 
   const decline = await seedBuyer2.call(`/payments/${paymentId}/mock-confirm`, { method: 'POST', body: { outcome: 'decline' } });
@@ -456,18 +456,28 @@ async function main() {
   assert.equal(enqHandled.data.status, 'HANDLED');
   step('enquiries: guest viewing + valuation requests, admin list + mark handled');
 
-  // 6c. Password reset by email (demo email mode returns the link so the test can follow it)
-  const forgot = await visitor.call('/auth/forgot-password', { method: 'POST', body: { email: `smoke-probe-${stamp}@example.com` } });
+  // 6c. Password reset by email. The API reply never contains the link; it lands in the demo outbox.
+  const probeEmail = `smoke-probe-${stamp}@example.com`;
+  const forgot = await visitor.call('/auth/forgot-password', { method: 'POST', body: { email: probeEmail } });
   assert.equal(forgot.status, 200, `forgot password: ${JSON.stringify(forgot.data)}`);
-  assert.ok(forgot.data.demoResetUrl && forgot.data.demoResetUrl.includes('reset='), 'demo email mode gives the reset link');
+  assert.equal(forgot.data.demoResetUrl, undefined, 'the API reply never contains the reset link');
   const unknownForgot = await visitor.call('/auth/forgot-password', { method: 'POST', body: { email: `nobody-${stamp}@example.com` } });
   assert.equal(unknownForgot.status, 200);
-  assert.equal(unknownForgot.data.demoResetUrl, undefined, 'unknown email gets no reset link');
-  const resetToken = new URL(forgot.data.demoResetUrl).searchParams.get('reset');
+  assert.deepEqual(unknownForgot.data, forgot.data, 'the same reply for a known and an unknown email');
+  assert.equal((await visitor.call('/admin/emails')).status, 401, 'the email outbox is staff only');
+  const outboxToken = async () => {
+    const emails = await admin.call('/admin/emails');
+    const row = (emails.data || []).find((e) => e.kind === 'PASSWORD_RESET' && e.toEmail === probeEmail);
+    const m = row && /[?&]reset=([A-Za-z0-9_-]+)/.exec(row.body);
+    return m ? m[1] : null;
+  };
+  const resetToken = await outboxToken();
+  assert.ok(resetToken, 'the reset link arrives in the demo email outbox');
   // Asking for a second link cancels the first one.
-  const forgotAgain = await visitor.call('/auth/forgot-password', { method: 'POST', body: { email: `smoke-probe-${stamp}@example.com` } });
+  const forgotAgain = await visitor.call('/auth/forgot-password', { method: 'POST', body: { email: probeEmail } });
   assert.equal(forgotAgain.status, 200, 'second reset link requested');
-  const newestToken = new URL(forgotAgain.data.demoResetUrl).searchParams.get('reset');
+  const newestToken = await outboxToken();
+  assert.ok(newestToken, 'the second reset link arrives in the demo email outbox');
   assert.notEqual(newestToken, resetToken, 'each reset link has its own token');
   const staleReset = await visitor.call('/auth/reset-password', { method: 'POST', body: { token: resetToken, password: 'Other-Probe-Pass-123' } });
   assert.equal(staleReset.status, 400, 'the older reset link stops working after a new link is issued');
