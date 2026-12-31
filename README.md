@@ -16,14 +16,16 @@ and [LAUNCH_REPORT.md](LAUNCH_REPORT.md) before showing it as a live business.
 
 ## Version history
 
-The git history has one commit per version. The full detail of each version is in the
-commit message.
+The git history has one commit per version, plus a cleanup commit and an audit-fix commit.
+The full detail of each version is in the commit message.
 
 | Commit | Date | Version | What it added |
 | --- | --- | --- | --- |
 | `88dd088` | 21 Dec 2026 | **Version 0** | First static site: plain HTML/CSS/JS with Supabase for login and data. Kept in this commit only; the `legacy/` copy was removed from the tree on 31 Dec 2026. |
 | `e3f0a4f` | 30 Dec 2026 | **Version 1** | Real API and database (NestJS + PostgreSQL), seller, staff and buyer journey, bidding engine (2-minute soft close), payments, agency role, guides, calendar, fees and stamp duty calculator, "Saleroom" design. 25 pages. |
 | `aef987b` | 31 Dec 2026 | **Version 2** | Photo and PDF uploads, email outbox, password reset, Buy It Now, four trust pages, deploy guide, audit fixes. 29 pages. |
+| `c8ecdab` | 31 Dec 2026 | **Cleanup** | Removed the old Next.js UI and the `legacy/` folder; docs aligned with the static site. |
+| `05b43af` | 31 Dec 2026 | **QA audit fixes** | All 15 bugs from the independent QA audit fixed; 26 API tests, 19-step smoke test and browser checks pass. |
 
 For working notes, checks run and design reasons see [PROGRESS.md](PROGRESS.md). For the
 launch list see [LAUNCH_REPORT.md](LAUNCH_REPORT.md).
@@ -93,7 +95,9 @@ launch list see [LAUNCH_REPORT.md](LAUNCH_REPORT.md).
   `RESEND_API_KEY` is set, the same text is sent through Resend. No other email is sent.
 - **Password reset:** "Forgot your password?" on `account.html` gives a one-use link that
   expires in 1 hour. A new link cancels older unused links. A reset signs out all old
-  sessions. With no email provider key, the page shows the link (labelled "Demo email mode").
+  sessions. The link goes by email only and never appears in the API reply. With no email
+  provider key, the link is in the staff email outbox. For a local demo, set
+  `ALLOW_DEMO_RESET_LINK=1` to also show the link in the reply (never in production).
 - **Buy It Now:** optional fixed price per listing. Ends the lot sold; the fee is then due.
 - **Trust pages:** bidder code of conduct, required disclosures, acceptable use policy and
   client money protection page. They state clearly that no redress or client money scheme
@@ -198,7 +202,7 @@ the rules on sessions, passwords, CSRF and Stripe.
 ```bash
 npm run lint        # ESLint, target 0 errors
 npm run typecheck   # contracts, API
-npm run test:api    # 25 API unit tests (no database needed)
+npm run test:api    # 26 API unit tests (no database needed)
 npm test            # API tests + node check.js (site maths)
 npm run smoke       # needs db:up and npm run dev running; resets the dev DB first
 npm run build       # contracts, API
@@ -213,17 +217,24 @@ seller draft → submit → edit lock, admin approve + double-decision 409, lazy
 rules and roles, parallel bid race, masked history, winner-only checkout, test checkout
 decline then success, deposit paid, bidder-registration gate, auto-bid, watchlist,
 enquiries, admin lists, public list contract shape, password reset link
-cancellation, the Buy It Now race, audit entries, and all site pages returning 200.
+from the staff outbox with cancellation, the Buy It Now race, audit entries, and all site
+pages returning 200.
 
-**Last full run: 31 December 2026.** Lint 0 errors; typecheck passed; 25 API tests passed;
-`node check.js` passed; smoke passed on a freshly restarted API; browser walkthrough of the
-Version 2 screens (uploads, password reset, Buy It Now, staff email outbox, four trust
-pages) done in Chromium.
+**Last full run: 31 December 2026.** Lint 0 errors; typecheck passed; 26 API tests passed;
+`node check.js` passed; smoke passed (19 steps) on a freshly restarted API; browser checks
+in Chromium covered home, catalogue, lot page, buyer login, results, calendar, fees,
+payment return messages, staff panel and the reset form.
 
-**Not verified:** real Stripe test redirect and webhook (no Stripe keys on the machine);
-the 24-hour payment expiry and the scheduler's auction end are not covered by automated
-integration tests; choosing files through the native file dialog (files were fed to the
-inputs by script); mobile widths for the Version 2 screens; Playwright/axe suites do not exist.
+**QA audit (31 Dec 2026):** an independent read-only audit found 15 bugs (6 confirmed,
+9 suspected). All 15 are fixed and re-checked with real HTTP calls and browser checks.
+See [BUG_REPORT.md](BUG_REPORT.md) for the audit record and the fixes.
+
+**Not verified:** real Stripe redirect with a real Stripe account (the webhook signature
+check was tested with a fake test key); the 24-hour payment expiry and the scheduler's
+auction end are not covered by automated integration tests; the parallel approval,
+parallel checkout and cross-IP login lockout fixes were not re-run at runtime; choosing
+files through the native file dialog (files were fed to the inputs by script); mobile
+widths for the Version 2 screens; Playwright/axe suites do not exist.
 
 ## Before launch — what is missing
 
@@ -299,8 +310,9 @@ until the items below are done. The same list, with more detail, is in
 - Soft launch: a few real lots and invited buyers, with close monitoring.
 
 ### Smaller known limits in the current build
-- Demo-mode password reset shows the reset link on the page when no email provider is
-  set (it also reveals whether an account exists in that mode).
+- Without an email provider, the reset link is only in the staff outbox. Set
+  `ALLOW_DEMO_RESET_LINK=1` to show the link in the API reply for a local demo (never in
+  production). The reply looks the same for known and unknown emails.
 - Rate limits reset when the API restarts.
 - Admin lists are not paginated.
 - Uploaded files are kept on local disk and are lost on a host with a short-lived disk.

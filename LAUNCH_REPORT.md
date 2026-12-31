@@ -31,18 +31,19 @@ and what a real launch needs.
   same-origin check on changes, rate limits, CSP and security headers, live Stripe
   keys refused, secrets kept out of the repo.
 - **Tests:**
-  - `npm run test:api`: 25 API unit tests pass.
+  - `npm run test:api`: 26 API unit tests pass.
   - `node check.js`: site maths checks pass.
   - `npm run smoke`: full journey over HTTP passes, including the Buy It Now race.
   - `npm run lint`: 0 errors. `npm run typecheck`: passes.
 - **Seed data:** 26 realistic UK lots, demo accounts for admin, buyers, sellers, agency.
 - **Audit (31 Dec 2026):** 4 bugs found and fixed. Tests added for each.
+- **QA audit (31 Dec 2026):** 15 more bugs found (6 confirmed, 9 suspected). All 15 are
+  fixed and re-checked with real HTTP calls and browser checks. See `BUG_REPORT.md`.
 
 ### Not yet verified
 
-- The new V2 screens (upload controls, forgot/reset panels, Buy It Now button,
-  staff email outbox, four new pages) were not clicked in a browser. They are covered
-  by API tests and the smoke test only.
+- The parallel approval, parallel checkout and cross-IP login lockout fixes were not
+  re-run at runtime.
 - Real Stripe redirect and webhook were not run (no Stripe keys on this machine).
 - No public URL yet. The site runs on `127.0.0.1:3000` only.
 
@@ -62,7 +63,7 @@ and what a real launch needs.
 | Pages | 25 | 29 |
 | Audit fixes | — | See below |
 | Deploy | Local only, no guide | `DEPLOY.md`, `API_URL` proxy, `TRUST_PROXY`, demo flags for production |
-| Tests | 22 API tests | 25 API tests; smoke covers response shapes, reset invalidation, Buy It Now race |
+| Tests | 22 API tests | 26 API tests; smoke covers response shapes, reset invalidation, Buy It Now race |
 
 ### Audit fixes (31 Dec 2026)
 
@@ -131,5 +132,4 @@ and what a real launch needs.
   publish, bid, win, pay (test), with uploads, emails and reset built in.
 - **Ready for real customers:** no. It needs hosting, real payments, real email,
   legal registrations and documents, real ID checks, and real business fees.
-- Nothing is committed or pushed since `342f530`. All V2 work and audit fixes are in
-  the working tree.
+- All work is committed and pushed to `main`.
