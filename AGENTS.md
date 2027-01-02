@@ -13,6 +13,16 @@ Auction House Demo is a working demo of a UK (England) property auction website 
 - Work on one user story at a time (PRD stories 1–9). Do not add features outside the agreed scope. Do not "improve" unrelated code in the same change.
 - Check the current state of the repo before editing; existing files and patterns win over memory.
 
+## Code map (graphify)
+
+A code graph is saved in `graphify-out/` (not committed). Use it before reading big files: it saves context. Run `graphify` commands from the repo root.
+
+- `graphify query "<question>"` — find the symbols and files for a topic.
+- `graphify def NAME`, `graphify callers NAME`, `graphify outline FILE` — terse `file:line` lookups.
+- `graphify god-nodes` — the most connected symbols.
+
+After code changes, run `graphify update .` (local, no API cost). The graph covers code files only, not docs or HTML pages.
+
 ## Always
 
 - Follow the documented architecture and reuse established patterns and design tokens. Follow `CODE_STYLE.md` naming, error shape, money handling (`_pence` integers), and time handling (UTC, server clock).
